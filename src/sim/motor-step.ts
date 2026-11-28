@@ -10,7 +10,7 @@ import { bracePosture } from './brace';
 import { blockSide, handsLeverage, lanesLeverage, openedBy, ripRunning, sidedLeverage } from './controllers/block';
 import { shoulderLocal } from './profiles';
 import { hingeBalanceTorque, hipTorque } from './hinge';
-import { advanceContest, advanceGive, baseCeiling, baseMoments, contestCapacity, contestFeet, contestForce, copBounds, hitPair, limitToBase, nextBeaten, SOLE_TOUCH_M, soleContacts, type BaseMoments } from './block-base';
+import { advanceContest, advanceGive, baseCeiling, baseMoments, contestCapacity, contestFeet, contestForce, copBounds, hitPair, limitToBase, nextBeaten, overMargin, SOLE_TOUCH_M, soleContacts, type BaseMoments } from './block-base';
 
 /** What the motor step reads from the simulation. */
 export type MotorHost = Pick<
@@ -268,7 +268,8 @@ function contestDrive(host: MotorHost, pl: MotorHost['players'][number], drive: 
     for (const z of [centerFoot.z - he.z, centerFoot.z + he.z]) for (const x of [-he.x, he.x]) rear = Math.min(rear, dot(add(f.ankleW, qRot(f.footQ, v3(x, 0, z))), u));
   }
   const H = him.block?.contest;
-  const margin = H ? H.pushN / Math.max(1e-6, st.pushN + st.holdN) - 1 : -1;
+  // (p56, `overSet`: against what he would push and hold with set)
+  const margin = H ? overMargin(K, H.pushN, st) : -1;
   advanceContest(st, K, { v, behindM: rear - dot(com, u), margin, leanRad: pl.balance.theta }, host.t, dt);
   // (p46, `beaten`: how far the hit has him past his man, held while his man's palms are on him; p48, `heldByPush`: while
   // they push, not folded past their collapse)
@@ -318,6 +319,11 @@ function contestDrive(host: MotorHost, pl: MotorHost['players'][number], drive: 
   const cap = contestCapacity(K, { effort, lowM, feet: feet.share, level: st.level, anchored: st.anchored, leverage: st.leverage, driveCapN: drive.cap, burstN, ...taper });
   st.pushN = cap.pushN;
   st.holdN = cap.holdN;
+  // (p56, `overSet`: what he would push and hold with set, for the overpowered clause)
+  if (K.overSet) {
+    const set = contestCapacity(K, { effort, lowM, feet: feet.share, level: 0, anchored: st.anchored, leverage: st.leverage, driveCapN: drive.cap, burstN, ...taper });
+    st.setN = set.pushN + set.holdN;
+  }
   // (p42, `burst.mps`: bursting through his man, his push runs on to at least that speed times his effort)
   const want = dot(drive.requestedVelocity, u);
   const f = contestForce(K, cap, v, K.burst.mps !== undefined && striking && burstN > 0 ? Math.max(want, K.burst.mps * clamp(effort, 0, 1)) : want, !!dbg?.contestHoldPushes);

@@ -223,6 +223,22 @@ export interface BlockContest {
    * it. The winner's own sink under him counts. Absent: the hips as posed.
    */
   lowUnheld?: true;
+  /**
+   * Plan 16 (p56): the overpowered clause (`fall`) reads his man's push against what he would push and hold with set, not
+   * stood up (`ContestState.setN`: his capacity as it is but at stood level 0; `overMargin`). Why: the clause's other
+   * conditions are that he is stood up past `fall.overLevel` and moved away faster than `fall.overMps`, and the stood
+   * level cuts his push by `stood.pushCut` and his hold by `stood.holdCut` (0.8, 0.9): stood up near 1 he pushes and
+   * holds with a tenth to a fifth of what he has, so his man's push is past twice it whoever is stronger, and the clause
+   * is only "knocked back faster than 0.5 m/s for 0.3 s". A defense strike (`HandStrike`) knocks the blocker of the same
+   * effort back that fast for that long: in BL-F13-rePunch on the outside palms on his arms (p54) he pushed and held with
+   * 12-34 N against the rusher's 150-380 for 0.3 s and went down overpowered 0.38 s after the strike; on the shoulder
+   * tops, as registered, the clock ran 0.20 s of its 0.3. Read against his set capacity the margin says whether his man
+   * is stronger than he is: a burst (the strike's 0.25 s, the hit's drive window) can still pass it, and a man truly
+   * outmatched (his man's push past twice his set push and hold: effort, how low, his feet, his hands' leverage) still
+   * goes down. It only ever lowers the margin (a set man holds at least what a stood one does), so it takes no man down
+   * that the clause did not. Absent: his capacity as it is.
+   */
+  overSet?: true;
 }
 
 /**
@@ -307,6 +323,8 @@ export interface ContestState {
   hitN?: number;
   /** Plan 16 (p46, a contest with `beaten`): how far the hit has him beaten (0..1; absent: not yet kept). */
   beaten?: number;
+  /** Plan 16 (p56, a contest with `overSet`): what he pushes and holds with set (N: his push and hold capacity this substep at stood level 0); absent, not yet kept. */
+  setN?: number;
 }
 
 /** A fresh contest state. */
@@ -321,6 +339,8 @@ export const withArmsGive = (C: BlockContest): BlockContest => ({ ...C, id: `${C
 /** Plan 16 (p48): a contest whose hit's outcome is held only while his man's palms push (`BlockContest.heldByPush`), under an id that names it. */
 export const withHeldByPush = (C: BlockContest): BlockContest => ({ ...C, id: `${C.id}+held-by-push`, heldByPush: true });
 export const withBurstTaper = (C: BlockContest, beaten: number): BlockContest => ({ ...C, id: `${C.id}+burst-taper${beaten}`, burstTaper: beaten });
+/** Plan 16 (p56): a contest whose overpowered clause reads his set capacity (`BlockContest.overSet`), under an id that names it. */
+export const withOverSet = (C: BlockContest): BlockContest => ({ ...C, id: `${C.id}+over-set`, overSet: true });
 export const withLowUnheld = (C: BlockContest): BlockContest => ({ ...C, id: `${C.id}+low-unheld`, lowUnheld: true });
 /** Plan 16 (p47): a contest whose hit's winner holds at most his push capacity of it (`ContestHit.legsHold`), under an id that names it. */
 export const withLegsHold = (C: BlockContest): BlockContest => ({ ...C, id: `${C.id}+legs-hold`, hit: { ...C.hit!, legsHold: true } });
@@ -433,6 +453,15 @@ export function contestForce(K: BlockContest, cap: { pushN: number; brakeN: numb
   const ecc = back <= K.holdMps ? back / K.holdMps : 1 + (K.ecc.x - 1) * clamp((back - K.holdMps) / Math.max(1e-6, K.ecc.mps - K.holdMps), 0, 1);
   const hold = holdPushes ? cap.holdN : cap.holdN * ecc;
   return { F: push + hold, push, hold };
+}
+
+/**
+ * The overpowered clause's margin (`advanceContest`'s `margin`): his man's push capacity `hisPushN` over what he pushes
+ * and holds with, less 1; under `overSet` what he would with set (`setN`, once kept), else his capacity as it is.
+ */
+export function overMargin(K: BlockContest, hisPushN: number, st: Pick<ContestState, 'pushN' | 'holdN' | 'setN'>): number {
+  const mine = K.overSet && st.setN !== undefined ? st.setN : st.pushN + st.holdN;
+  return hisPushN / Math.max(1e-6, mine) - 1;
 }
 
 /**

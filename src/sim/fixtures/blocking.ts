@@ -5,7 +5,7 @@
 // A is at -z facing +z, B at +z facing -z (B's lateral offset on world x).
 import type { FixtureDef, PlayerSetup } from '../fixture';
 import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V8, withSpace, SPACE_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
-import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, type BlockContest } from '../block-base';
+import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, withOverSet, type BlockContest } from '../block-base';
 import { PALM_PUSH_V1, withUpperArmClearance, type PalmPushProfile } from '../profiles';
 import { v3 } from '../vec';
 import { mirrorZ } from './handoff-contact';
@@ -117,6 +117,8 @@ export interface BlockSceneOpts {
   frame?: boolean;
   /** Plan 16 (p48): both men's contests holding the hit's outcome only while his man's palms push (`BlockContest.heldByPush`, `withHeldByPush`). */
   heldByPush?: boolean;
+  /** Plan 16 (p56): both men's overpowered clauses read against what they would push and hold with set (`BlockContest.overSet`, `withOverSet`). */
+  overSet?: boolean;
   /** Plan 16 (p48): both men striking from the load's close gap within their engaged reach (`BlockStrike.strike.atLoadGapM`, `withStrikeAtLoadGap`, STRIKE_AT_LOAD_GAP_M). */
   strikeAtLoadGap?: boolean;
   /** Plan 16 (p49): both men's pre-snap stances toeing their plants out by TOE_OUT_DEG (`withToeOut`, `FlatStance.toeOutDeg`), the reset's plants too. */
@@ -182,7 +184,8 @@ function man(id: 'A' | 'B', o: BlockSceneOpts, m: BlockMan, template: PlayerSetu
   const P7 = o.burstTaper && P6.contest ? { ...P6, id: `${P6.id}+burst-taper`, contest: withBurstTaper(P6.contest, BURST_TAPER_BEATEN) } : P6;
   const P8 = o.lowUnheld && P7.contest ? { ...P7, id: `${P7.id}+low-unheld`, contest: withLowUnheld(P7.contest) } : P7;
   const P9 = o.heldByPush && P8.contest ? { ...P8, id: `${P8.id}+held-by-push`, contest: withHeldByPush(P8.contest) } : P8;
-  const P10 = o.strikeAtLoadGap && P9.strike ? { ...P9, id: `${P9.id}+at-load-gap`, strike: withStrikeAtLoadGap(P9.strike, STRIKE_AT_LOAD_GAP_M) } : P9;
+  const P9s = o.overSet && P9.contest ? { ...P9, id: `${P9.id}+over-set`, contest: withOverSet(P9.contest) } : P9;
+  const P10 = o.strikeAtLoadGap && P9s.strike ? { ...P9s, id: `${P9s.id}+at-load-gap`, strike: withStrikeAtLoadGap(P9s.strike, STRIKE_AT_LOAD_GAP_M) } : P9s;
   const P11 = o.toeOut ? withToeOut(P10, TOE_OUT_DEG) : P10;
   const P12 = o.handFight ? withHandFight(P11, o.handFight === true ? HANDS_V1 : o.handFight) : P11;
   const P = o.point ? withSpace(P12, o.point.space ?? SPACE_V1) : P12;
@@ -211,7 +214,7 @@ function man(id: 'A' | 'B', o: BlockSceneOpts, m: BlockMan, template: PlayerSetu
       kind: 'block',
       request: { target: id === 'A' ? 'B' : 'A', effort: m.effort, intent: m.intent, ...(m.hands ? { hands: m.hands } : {}), ...(m.stance ? { stance: m.stance } : {}), ...(m.swipes ? { swipes: m.swipes } : {}), ...(m.rePunches ? { rePunches: m.rePunches } : {}), ...(m.rips ? { rips: m.rips } : {}), ...point },
       ...(m.fromS ? { fromS: m.fromS } : {}),
-      ...(m.profile || m.athletic || m.leanIn || o.aimThrough || o.followThrough || o.lanes || o.insideLeverage || o.stayLow || o.armsGive || o.burstTaper || o.lowUnheld || o.frame || o.heldByPush || o.strikeAtLoadGap || o.toeOut || o.handFight ? { profile: P } : {}),
+      ...(m.profile || m.athletic || m.leanIn || o.aimThrough || o.followThrough || o.lanes || o.insideLeverage || o.stayLow || o.armsGive || o.burstTaper || o.lowUnheld || o.frame || o.heldByPush || o.overSet || o.strikeAtLoadGap || o.toeOut || o.handFight ? { profile: P } : {}),
     },
   };
 }
