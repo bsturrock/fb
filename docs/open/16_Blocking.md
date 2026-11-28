@@ -211,6 +211,37 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    - Not in c: what a beaten blocker does about it (turn and ride, step d); choosing a move from the blocker's
      state (brains); a pass set; more than two men.
 
+   **What the film changes (2026-11-28; 46 clips cut by the user, all rusher wins, read frame by frame; main
+   checkout `.scratch/research/film/passrush/SYNTHESIS.md`; distances about +-30 %).** After the snap, in film
+   against `-F15`: first contact 0.7-1.1 s (sim 1.5); a rip past the blocker 1.2-2.1 s (sim 2.9); the
+   quarterback reached 2.4-3.5 s at 5-7 m/s after the clear (sim 4.75 s at about 3.5 m/s); a chop or club
+   0.15 s from load to hit (sim 0.6); the rip arm up in 0.15-0.3 s.
+   - *The rip is a dip and a turn,* not a chop first: 0.1-0.7 s after contact, from 0.3-0.7 m outside the
+     blocker's centre (the sim's offsets are in range), the near shoulder drops 15-40 cm to about his belt line
+     while the trunk turns 60-90 deg toward the quarterback in 0.15-0.3 s; the near arm rises from belt height
+     under his arm to head height or over his shoulder; the far arm swipes or stabs wide just before (0.2 s) or
+     only balances. He passes 0.2-0.4 m from the blocker's shoulder and runs straight at the quarterback.
+   - *The slide:* outside foot first, 2-5 lateral steps of 0.3-0.6 m, one every 0.2-0.45 s, feet never crossed,
+     base 1-2 hip widths, little depth. He loses square, weight on the outside foot, hands low, late or one
+     straight arm, leaning over his toes, feet stopped on his punch; an overset tackle is crossed inside.
+   - *Hands do not sit on a chest for seconds* except in a true lock (1-3 s, three clips). The first punch is one
+     hand about as often as two; hands are stripped in 0.15-0.45 s or slide from chest to waist.
+   - *The beaten blocker* (step d) turns 45-90 deg within 0.2-0.4 s and runs with the rusher, riding him with a
+     hand on his shoulder, back or hip for 0.3-2 s and trailing 0.5-1.5 m; often folded at the waist; sometimes
+     lunges. He almost never falls (one of 46, one more to a knee).
+   - *The bull rush* (not built): elbows bent, helmet at the blocker's chest, the blocker walked back 1-4 m at
+     1-2.5 m/s in 3-5 stumbling steps with his trunk 10-25 deg back, never anchoring; usually the end of a
+     1-2 s path. This is `-F3`/`-F4`'s missing time structure for the losing case.
+   - *The swim* in film is an upright arm laid over at shoulder height in 0.25-0.4 s against a blocker already
+     lunging, the near hand pressing his arm, shoulder or helmet down first; no chop seen. Spins: 270 deg in
+     0.4 s, 0.1 s after the first punch.
+   - For the line and the play, later: help arrives 0.5-1.0 s after a man is beaten; double teams, chips and
+     twists are common; the quarterback is 5-7 yd deep and steps up or aside; a sack is 0.4-0.6 s from first
+     hand to stopped and 0.8-1.0 s to the ground, usually a wrap from behind or the side.
+   Order from here: (1) the rip scenes at the film's pace (contact, chop, rip arm, run-off speed; the dip and
+   turn; the slide's step length and cadence); (2) step d as the turn, ride and trail; (3) the swim as filmed;
+   (4) the bull as the losing mismatch.
+
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out
 to another defender who comes near; double teams; switching off one man to block another. These need angles and

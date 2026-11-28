@@ -2,7 +2,25 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-28, after p55)
+## Now (2026-11-28, after p56)
+
+- **p56 (`ee637b8`, `37553a8`, `204c0e9`): `-F13` off the facemask too, and the overpowered clause.** The
+  clause felled a man who was stood up past 0.3, moving away faster than 0.5 m/s, with his man pushing more than
+  twice what he pushed and held with, for 0.3 s. Being stood up cuts his own push by 0.8 and hold by 0.9, so once
+  stood up the third condition followed from the first whoever was stronger: in effect "knocked back faster than
+  0.5 m/s for 0.3 s". With the palms on the arms (which carry nothing) the blocker's first hit drove the rusher
+  further, the rusher's strike came from deeper, and an equal man fell from one re-punch at 5.7 s; on the
+  shoulder tops the same clock ran 0.204 of its 0.3 s. `BlockContest.overSet` compares the other man's push
+  with what this man would push and hold with if he were not stood up (effort, how low, feet and hands'
+  leverage still count); it only lowers the margin, changes no force or motion, and still drops a truly
+  outmatched man. On for `-F13` only (elsewhere it would move nothing and lower every clock: a flip step of
+  its own). `-F13` on `outsideOnArm`: palms at least 8.5 cm clear of helmet, facemask and neck in profile;
+  first exchange the blocker driven back 0.66 m, holds back at 6.12 and 6.61 s; second 0.82 m, and when the
+  rusher's palms re-land at 8.45 s (about 0.8 m/s) the blocker is stood up again and his new left hold breaks
+  (defect: a palm landing should not stand an anchored man up), his right holds at 8.84 s. Nobody falls.
+  Tests in `tests/block-sides.test.ts` and the capture test of `ee637b8`. 740 tests; baseline
+  `.scratch/p56/c-flip`. Lab: `?fixture=BL-F13-rePunch&cam=front&speed=0.25&t=5.3` (strike), `5.6`, `6.7`,
+  `8.55` (the second stand-up), `9.9`.
 
 - **p55 (`3237858`..`0143402`): space, and the rip (plan item 7 step c1, c2).** Built unseen by the user, with
   his go; his lab look is owed. Sixteen `BL` scenes now.
@@ -63,15 +81,14 @@ The bullets below are as of p53 (2026-11-24) except where p54 or p55 is named.
 - **What runs where.** `NEWER_SET` (`fixtures/blocking.ts`) on `-F1`, `-F2`, `-F5` to `-F13`; `-F3`/`-F4` (mismatch)
   on the older set, their flip parked (p49). The hand fight `HANDS_V5` only in `-F12`, `HANDS_V7` (the re-punch with
   sides: holds, strikes) only in `-F13`; `HANDS_V6` (p52's symmetric re-punch) is flag-only, read by one test.
-- **Baseline:** main checkout `.scratch/p55/c2c-final`, 735 tests. All non-BL fixtures byte-identical to before
+- **Baseline:** main checkout `.scratch/p56/c-flip`, 740 tests. All non-BL fixtures byte-identical to before
   the plan.
 - **Waiting on the user:** his look at p54 (hands off the facemask) and p55 (the edge rush and the rip), links
   below. Open questions with him: what a beaten inside man's hands do when held off past his reach (`-F11`);
   whether a truly overpowered man in a mismatch should end in a fall (`-F3`/`-F4`).
-- **Next, in order** (plan item 7): polish the rip and the slide against the film; d, the beaten blocker's
-  recovery and the final loss (with it a re-punch can turn the drive back, not only stop it); c3, the swim;
-  `-F13`'s fall on the arm aim (defect 2); hands that come off past reach and never return (`-F11`, and `-F12`
-  above rusher effort 0.55). After that the mismatch's time structure (p49 parked) and the offense three-point's
+- **Next, in order** (plan item 7, "What the film changes"): the rip and the slide at the film's pace; d, the
+  beaten blocker's turn and ride; c3, the swim; `overSet` on every BL scene; hands that come off past reach and
+  never return (`-F11`, and `-F12` above rusher effort 0.55). After that the mismatch's time structure (p49 parked) and the offense three-point's
   knees (ankle roll).
 - **Working practice.** One builder at a time, in the worktree `/Users/brandon/.claude-wt/football-sim-7-ladder`;
   check results in the main checkout's `.scratch/pNN/`; the lab on port 5180 runs from the worktree and picks up
@@ -80,7 +97,9 @@ The bullets below are as of p53 (2026-11-24) except where p54 or p55 is named.
 - **Film.** 46 pass-rush clips cut by the user (2026-11-28; rip 15, swim 8, bull 6, spin 3, speed 3, club 2 and
   others; all rusher wins): `~/Downloads/pass rush references/` with `index.txt`. He wants every aspect read: the
   marked rusher and his blocker, the rest of the line in pass protection, how plays develop, tackles. Notes go to
-  main checkout `.scratch/research/film/passrush/` (never commit film or frames).
+  main checkout `.scratch/research/film/passrush/` (never commit film or frames): read `SYNTHESIS.md` there
+  (timeline, each move, the slide, the beaten blocker, the whole line, sacks, the gaps against the sim, a table
+  of best clips per topic); nine `notes-*.md` behind it; the essentials are in the plan's item 7.
 
 The numbered entries below are the history of each step, oldest first; the latest (p46-p53) are at the end of 6.
 
@@ -724,7 +743,7 @@ cover plus lead whatever the speed; a planted foot cannot step while the other s
    swipe; the swiper's trunk never visibly loads back (p51). A re-punch stops a drive but cannot turn it back
    (p52's held `beaten`; p53's restore stops the rusher and pushes him back 6 cm; step d).
 2. The outside palm beside the neck (a hand at the facemask in profile, and a foul): fixed in p54 by resting it on
-   his upper arm, except in `-F13`, which stays on the shoulder tops. With the arm aim there the rusher's first
+   his upper arm, and in `-F13` by p56 (see Now). History: with the arm aim there the rusher's first
    re-punch overpowers the blocker, who falls at 5.7 s; a twin from 4.95 s shows the fall follows the state
    reached by then, not the arm push after it. So: an existing overpower mechanism reached by a moved trajectory.
    Owed: a capture-based test of that state and its own fix step, then `-F13` onto the arms.
