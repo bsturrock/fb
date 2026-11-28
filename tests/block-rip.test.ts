@@ -4,8 +4,10 @@
 // geometry, the hand's stages, the body, the lift opening nothing. Resumed from captures of a constructed edge rush
 // (BL-F14's set on HANDS_V8, B ripping with his left at 4.6 s, the point 6.4 m behind A): against a late slide the arm
 // is lifted and B gets past and reaches the point; against a square blocker nothing is lifted; against a blocker sliding
-// back in front after the lift the run ends as he is back in front. Fault twins: no rip (never past), the lift ungated
-// (lifted square in front), the run blind to the blocker back in front (runs on to its time).
+// back in front after the lift the run ends as he is back in front; square, it is not thrown; against a blocker who reads
+// it and slides back in front as it loads, it is not driven. Fault twins: no rip (never past), thrown square (driven,
+// nothing lifted), the lift ungated too (lifted square in front), the run blind to the blocker back in front (runs on to
+// its time), the blocker not reading it (lifted, past), driven whatever (driven, nothing lifted).
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
@@ -62,6 +64,9 @@ describe('plan 16 (p55), the rip', () => {
     expect(d.rip).toEqual({ n: 0, stage: 'drive', stageT: tl, fromL: from });
     // (twin: the load's own time is not cut short by reach)
     expect(nextHand(off(a), undefined, tl - 0.01, { fight: F, ripReach: true }).rip!.stage).toBe('load');
+    // square in front of him again as it would drive: not driven, back on him (re-fitting from where it is)
+    expect(nextHand(off(a), undefined, tl, { fight: F, ripReach: true, ripSquare: true, palmL: from })).toEqual({ doing: 'refitting', since: tl, rips: 1, rippedT: tl, fromL: from });
+    expect(nextHand(off(a), undefined, tl + RR.closeS, { fight: F, ripSquare: true }).doing).toBe('refitting');
     // the drive meets his arm: the lift taken, the pass point held
     const pw = v3(1, 1.3, 2);
     const m = nextHand(off(d, { hit: tl + 0.1 }), undefined, tl + 0.11, { fight: F, passW: pw });
@@ -130,6 +135,8 @@ describe('plan 16 (p55), the rip', () => {
     return caps.get(k)!;
   }
   interface Out {
+    throws: number;
+    drives: number;
     lifts: { t: number; offM: number; pushEnded: boolean }[];
     ends: { t: number; lifted: boolean; ran: boolean }[];
     pastT: number | null;
@@ -141,13 +148,15 @@ describe('plan 16 (p55), the rip', () => {
     /** after the lift, when the rusher was first back within half a man of A's centre (s) */
     backT: number | null;
     endOffM: number;
+    /** after the rip's end, when A's left hand (the one chopped) was first back on B (s) */
+    aLeftBackT: number | null;
     holdingA: number;
     falls: string[];
   }
   async function run(cap: StateCapture, def: FixtureDef, endS: number, faults?: Record<string, boolean>, liftedBefore = false): Promise<Out> {
     const s = await resumeState(cap, { def, variant: VARIANT, ...(faults ? { faults: { block: faults } } : {}) });
     const P = Object.fromEntries(s.players.map((p) => [p.id, p])) as Record<'A' | 'B', PlayerRuntime>;
-    const o: Out = { lifts: [], ends: [], pastT: null, reachedT: null, heldAtLift: null, intoTrunkM: 0, backT: null, endOffM: NaN, holdingA: 0, falls: [] };
+    const o: Out = { throws: 0, drives: 0, aLeftBackT: null, lifts: [], ends: [], pastT: null, reachedT: null, heldAtLift: null, intoTrunkM: 0, backT: null, endOffM: NaN, holdingA: 0, falls: [] };
     const n0 = s.events.length;
     let ev = n0;
     const R = def.ragdoll!;
@@ -156,6 +165,8 @@ describe('plan 16 (p55), the rip', () => {
       for (; ev < s.events.length; ev++) {
         const e = s.events[ev];
         const d = e.data as Record<string, unknown>;
+        if (e.type === 'handRip') o.throws++;
+        if (e.type === 'handRipDrive') o.drives++;
         if (e.type === 'handRipLift') o.lifts.push({ t: e.t, offM: d.offM as number, pushEnded: d.pushEnded as boolean });
         if (e.type === 'handRipEnd') o.ends.push({ t: e.t, lifted: d.lifted as boolean, ran: d.ran as boolean });
         if (e.type === 'lossOfSupport') o.falls.push(`${e.playerId}@${e.t.toFixed(2)}`);
@@ -168,6 +179,7 @@ describe('plan 16 (p55), the rip', () => {
         if ((liftedBefore || o.lifts.length) && o.backT === null && Math.abs(sp.offM) < SPACE_V1.halfManM) o.backT = s.t;
       }
       const lh = P.A.block?.hands?.left;
+      if (o.ends.length && o.aLeftBackT === null && lh?.on) o.aLeftBackT = s.t;
       if (o.lifts.length && o.heldAtLift === null) o.heldAtLift = !!(lh?.hold || lh?.on);
       if (P.B.block?.hands?.left.doing === 'ripping' && P.A.pose && P.B.pose) {
         const mine = drawnShapes(P.B.pose, P.B.setup.body, R).filter((x) => /^left(UpperArm|Forearm|Palm)$/.test(x.key));
@@ -197,18 +209,46 @@ describe('plan 16 (p55), the rip', () => {
     expect(no.pastT, 'twin, no rip: never past').toBeNull();
   });
 
-  it('against a square blocker the rip lifts nothing and he is still in front; twin: the lift ungated lifts it', { timeout: 120000 }, async () => {
+  it('against a square blocker the rip is not thrown and he is still in front; twins: thrown whatever (throwF 0), it is driven and lifts nothing; the lift ungated too, it lifts', { timeout: 120000 }, async () => {
     const cap = await captured(SPACE_V1, 4.5);
     const sq = await run(cap, scene(SPACE_V1), 6.6);
-    expect(sq.lifts.length, 'nothing lifted').toBe(0);
-    expect(sq.ends[0]).toMatchObject({ lifted: false, ran: false });
+    expect(sq.throws, 'not thrown').toBe(0);
     expect(sq.pastT, 'not past').toBeNull();
     expect(Math.abs(sq.endOffM), 'still in front').toBeLessThan(SPACE_V1.halfManM);
-    expect(sq.intoTrunkM).toBeLessThan(VIS_M);
     expect(sq.falls).toEqual([]);
-    const un = await run(cap, scene(SPACE_V1), 6.6, { ripUngated: true });
-    expect(un.lifts.length, 'twin, ungated: lifted square in front').toBe(1);
+    const any: HandRip = { ...RR, throwF: 0 };
+    const th = await run(cap, scene(SPACE_V1, any), 6.6);
+    expect(th.throws, 'twin, thrown whatever: thrown').toBe(1);
+    expect(th.drives, 'and driven').toBe(1);
+    expect(th.lifts.length, 'nothing lifted square in front').toBe(0);
+    expect(th.ends[0]).toMatchObject({ lifted: false, ran: false });
+    expect(th.pastT).toBeNull();
+    expect(th.intoTrunkM).toBeLessThan(VIS_M);
+    const un = await run(cap, scene(SPACE_V1, any), 6.6, { ripUngated: true });
+    expect(un.lifts.length, 'twin, the lift ungated too: lifted square in front').toBe(1);
     expect(Math.abs(un.lifts[0].offM)).toBeLessThan(SPACE_V1.halfManM);
+  });
+
+  it('against a blocker who reads the rip (his slide up to SPACE_V1\'s from its start) and slides back in front as it loads, it is not driven, his chopped hand is back on him and he is still in front at the end; twins: his slide late throughout, lifted and past; driven whatever (throwF 0), driven and nothing lifted', { timeout: 180000 }, async () => {
+    const READ: BlockSpace = { ...LATE, id: 'space-late-read', slide: { ...LATE.slide, recoverMps: SPACE_V1.slide.maxMps } };
+    const cap = await captured(READ, 4.5);
+    const rd = await run(cap, scene(READ), 8);
+    expect(rd.throws, 'thrown (half a man outside)').toBe(1);
+    expect(rd.drives, 'not driven').toBe(0);
+    expect(rd.ends[0]).toMatchObject({ lifted: false, ran: false });
+    expect(rd.lifts.length).toBe(0);
+    expect(rd.pastT, 'not past').toBeNull();
+    expect(Math.abs(rd.endOffM), 'still in front at the end').toBeLessThan(SPACE_V1.halfManM);
+    expect(rd.aLeftBackT, 'his chopped hand back on him').not.toBeNull();
+    expect(rd.aLeftBackT! - rd.ends[0].t, 'as the rip is given up').toBeLessThan(0.1);
+    expect(rd.intoTrunkM).toBeLessThan(VIS_M);
+    expect(rd.falls).toEqual([]);
+    const late = await run(cap, scene(LATE), 8);
+    expect(late.lifts.length, 'twin, not reading it: lifted').toBe(1);
+    expect(late.pastT, 'and past').not.toBeNull();
+    const forced = await run(cap, scene(READ, { ...RR, throwF: 0 }), 8);
+    expect(forced.drives, 'twin, driven whatever: driven').toBe(1);
+    expect(forced.lifts.length, 'nothing lifted').toBe(0);
   });
 
   it('lifted, against a blocker sliding back in front the run ends as he is back within half a man, and he is not past; twin: blind to it, the run goes on to its time', { timeout: 120000 }, async () => {
@@ -253,15 +293,22 @@ describe('plan 16 (p55), the rip', () => {
     expect(Math.abs(f.past - r.past)).toBeLessThan(0.02);
   });
 
-  it('flag off: no fixture asks for a rip or has a hand fight with one; (twin) the constructed scene does', () => {
+  it('the rip only where a scene asks for one: a man asks for a rip only in a BL scene that gives him one, under a hand fight with a rip and a point; (twin) the constructed scene does', () => {
     const c = scene(LATE).players[1].controller as { request: { rips?: unknown[] }; profile: { handFight?: { rip?: unknown } } };
     expect(c.request.rips?.length).toBe(1);
     expect(c.profile.handFight?.rip).toBeDefined();
-    for (const d of allFixtures())
+    for (const d of allFixtures()) {
+      const sc = BL_SCENES.find((x) => x.id === d.id);
       for (const p of d.players) {
-        const c = p.controller as { request?: { rips?: unknown[] }; profile?: { handFight?: { rip?: unknown } } } | undefined;
-        expect(c?.request?.rips, `${d.id} ${p.id}`).toBeUndefined();
-        expect(c?.profile?.handFight?.rip, `${d.id} ${p.id}`).toBeUndefined();
+        const k = p.controller as { request?: { rips?: unknown[]; point?: unknown }; profile?: { handFight?: { rip?: unknown }; space?: unknown } } | undefined;
+        const asked = !!(sc && d.milestone === 'BL' && sc[p.id as 'A' | 'B'].rips?.length);
+        expect(!!k?.request?.rips?.length, `${d.id} ${p.id}: rips only as asked`).toBe(asked);
+        if (asked) {
+          expect(k!.profile!.handFight?.rip, `${d.id} ${p.id}: under a hand fight with a rip`).toBeDefined();
+          expect(k!.request!.point, `${d.id} ${p.id}: with a point`).toBeDefined();
+          expect(k!.profile!.space, `${d.id} ${p.id}: and space`).toBeDefined();
+        }
       }
+    }
   });
 });

@@ -102,7 +102,8 @@ export interface BlockSpace {
   halfManM: number;
   rush: { edgeM: number; gainPerS: number; mps: number };
   run: { mps: number; brakeMps2: number; stopM: number; faceM: number };
-  slide: { gainPerS: number; maxMps: number };
+  /** (p55) `recoverMps`: once his man has begun a rip (`HandRip`), the blocker's slide at most this for the rest of the rep (he reads the move and plays the edge harder); absent, `maxMps` throughout */
+  slide: { gainPerS: number; maxMps: number; recoverMps?: number };
   reachM: number;
 }
 
@@ -223,8 +224,8 @@ export interface RePunchRequest {
 }
 
 /**
- * Plan 16 (p55): a rip asked of a rusher (`BlockRequest.rips`): from `atS` (s), once he is engaged with his punch through
- * and his hand `hand` at home, that hand (his inside one, nearer the blocker's centre as he works for the edge) rips up
+ * Plan 16 (p55): a rip asked of a rusher (`BlockRequest.rips`): from `atS` (s), once he is engaged with his punch through,
+ * his hand `hand` at home and he is half a man off the blocker's centre (`HandRip.throwF`; not past), that hand (his inside one, nearer the blocker's centre as he works for the edge) rips up
  * through his man's armpit on that side (`HandRip`) and his other hand chops that arm of his man's (a swipe at the arm
  * across from it, `HandSwipe`). Whether it lifts the arm is the pair's facts' and the arms' own.
  */
@@ -789,14 +790,16 @@ export const HANDS_V7: BlockHandFight = {
  * on that side, lifting that arm off him, so his shoulder gets past. The load (`loadS`): the hand leaves the blocker and
  * drops along an eased curve to `load.downM` under his shoulder, `load.fwdM` ahead of it and `load.inM` in from it (his
  * level frame at that shoulder: by his hip), the elbow's pole `load.pole`, and is held there while he closes (the run
- * below, from the rip's start) until the pass point is within `reachM` of his shoulder, at most `closeS` more. The drive (`driveS`): from there up along an
+ * below, from the rip's start) until the pass point is within `reachM` of his shoulder, at most `closeS` more. It is
+ * thrown only from half a man off the blocker's centre (`throwF` of it; not past), and driven only if he still is as the
+ * load ends (square in front again, the hand goes back on him undriven). The drive (`driveS`): from there up along an
  * eased curve through the point under the blocker's upper arm on that side (`pass`: `alongF` of the way from his shoulder
  * to his elbow, `underM` under it and `outM` out from his trunk on that side; as observed, held once the rip lifts it) to
  * the follow-through's end over the outside of the blocker's shoulder (`thru`: `upM` over it and `outM` out from it, as
  * observed; the arm finishes past him, not into him), the palm's top
  * speed `mps`, the upper arm's twist rate `twistRadPs` (as the swipe's). The lift: during the drive, his palm's ball or
  * forearm within `hitTolM` of the blocker's arm on that side as shown (the simulation's `handContacts`), with the rusher
- * off the blocker's centre by half a man and not past (`BlockState.space`: square in front, it lifts nothing), knocks that
+ * off the blocker's centre by half a man and not past (`BlockState.space`), knocks that
  * arm (`HandKnock`; its push ended, so its hold breaks) along `lift` (up, out to his side and back toward him; opening
  * nothing, `HandKnockFact.lift`). From the rip's start the rusher turns the corner (`run`): along the blocker's line to
  * the point at `run.mps`, held out to the edge as the rush's (`BlockSpace.rush`), facing the point, his other hand at the
@@ -822,6 +825,8 @@ export interface HandRip {
   hitTolM: number;
   lift: { up: number; out: number; back: number };
   run: { mps: number; s: number; backF: number };
+  /** thrown only from `throwF` of half a man off the blocker's centre (not past), and driven only if he still is as the load ends */
+  throwF: number;
   body?: { dipDeg: number; rollDeg: number; turnDeg: number };
 }
 
@@ -849,6 +854,7 @@ export const HANDS_V8: BlockHandFight = {
     hitTolM: 0.03,
     lift: { up: 0.6, out: 0.8, back: 0.2 },
     run: { mps: 2.5, s: 2, backF: 1 },
+    throwF: 1,
     body: { dipDeg: 10, rollDeg: 8, turnDeg: 14 },
   },
 };
@@ -1207,8 +1213,9 @@ export interface HandStep {
   gapOpen?: boolean;
   /** Plan 16 (p55): the rip due now for it (given only when he may begin it); ripping, the point under his man's arm now (world), and running, whether his man is back in front of him (the run ends); his other hand's rip under way (`ripOn`: a swipe ending then stays home). */
   ripDue?: { n: number };
-  /** loading, the point under his man's arm within the rip's reach of his shoulder */
+  /** loading, the point under his man's arm within the rip's reach of his shoulder; and his man square in front of him again (under `throwF` of half a man off) */
   ripReach?: boolean;
+  ripSquare?: boolean;
   passW?: Vec3;
   ripBack?: boolean;
   ripOn?: boolean;
@@ -1239,6 +1246,8 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
     const back = (): HandIntent => ({ ...(F!.refit ? { doing: 'refitting' as const, ...(F!.refit.path && H?.palmL ? { fromL: H.palmL } : {}) } : { doing: 'home' as const }), since: t, ...keep, ...(F!.body ? { rippedT: t } : {}) });
     if (w.stage === 'load') {
       if (t - w.stageT < RR.loadS - 1e-9 || (!H?.ripReach && t - w.stageT < RR.loadS + RR.closeS - 1e-9)) return { doing: 'ripping', since: prev.since, ...keep, rip: w };
+      // (square in front of him again as it would drive: not driven, the hand back on him)
+      if (H?.ripSquare) return back();
       return { doing: 'ripping', since: prev.since, ...keep, rip: { n: w.n, stage: 'drive', stageT: t, ...(H?.palmL ? { fromL: H.palmL } : {}) } };
     }
     if (w.stage === 'drive') {
@@ -2672,18 +2681,24 @@ export class BlockController implements Controller {
 
   /**
    * Plan 16 (p55, `HandRip`): for his hand `side`, the rip due now (`BlockRequest.rips`, the next of this hand's once its
-   * time has come, given while he may begin one: `free`); loading, whether the point under his man's arm is within its
+   * time has come, given while he may begin one, `free`, and is `throwF` of half a man off his man's centre, not past);
+   * loading, whether he is still, and whether the point under his man's arm is within its
    * reach of his shoulder; driving, the point under his man's arm on that side now; running
    * past, whether his man is back in front of him (off his centre by less than `run.backF` of half a man; without the
    * pair's facts, at once); and whether his other hand is ripping.
    */
-  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'passW' | 'ripBack' | 'ripOn'> {
+  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn'> {
     const RR = this.profile.handFight!.rip!;
     const reqs = (this.spec.request.rips ?? []).filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
     const n = prev?.rips ?? 0;
-    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'passW' | 'ripBack' | 'ripOn'> = {};
-    if (reqs[n] && free && ctx.t + 1e-9 >= reqs[n].atS) out.ripDue = { n };
+    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn'> = {};
+    const mine = ctx.observed.block?.[ctx.self];
+    const sp = mine?.target === this.spec.request.target ? mine.space : undefined;
+    const SP = this.profile.space;
+    const atHalf = !!sp && !!SP && Math.abs(sp.offM) >= RR.throwF * SP.halfManM - 1e-12 && sp.pastT === undefined;
+    if (reqs[n] && free && atHalf && ctx.t + 1e-9 >= reqs[n].atS) out.ripDue = { n };
     if (prev?.doing === 'ripping' && prev.rip?.stage === 'load') {
+      if (!atHalf) out.ripSquare = true;
       const p = this.ripPassW(ctx, side);
       const o = ctx.observed.arms[ctx.self]?.[side];
       if (p && o && len(sub(p, o.shoulderWorld)) <= RR.reachM) out.ripReach = true;
@@ -2693,9 +2708,6 @@ export class BlockController implements Controller {
       if (p) out.passW = p;
     }
     if (prev?.doing === 'ripping' && prev.rip?.stage === 'run') {
-      const mine = ctx.observed.block?.[ctx.self];
-      const sp = mine?.target === this.spec.request.target ? mine.space : undefined;
-      const SP = this.profile.space;
       out.ripBack = !sp || !SP || Math.abs(sp.offM) < RR.run.backF * SP.halfManM;
     }
     if (ctx.observed.block?.[ctx.self]?.hands?.[side === 'right' ? 'left' : 'right']?.doing === 'ripping') out.ripOn = true;
@@ -2892,7 +2904,9 @@ export class BlockController implements Controller {
     const hv = horiz(him.linearVelocity);
     // (p55, `space`: the blocker slides onto the line from the rusher to the point; the rusher goes for the edge beside him)
     const rushSide = (): 1 | -1 => sp?.side ?? (spaceFacts(him.position, me.position, R.point!).offM >= 0 ? 1 : -1);
-    const across = role === 'blocker' ? slideAcross(SP!.slide, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
+    // (p55, `slide.recoverMps`: once his man has begun a rip, he slides harder to get back and stay in front of him)
+    const slide = SP?.slide.recoverMps !== undefined && SIDES.some((s) => (ctx.observed.block?.[R.target]?.hands?.[s]?.rips ?? 0) > 0) ? { ...SP.slide, maxMps: SP.slide.recoverMps } : SP?.slide;
+    const across = role === 'blocker' ? slideAcross(slide!, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
     const obs = ctx.observed.arms[ctx.self];
     const handOn = SIDES.some((side) => !!obs?.[side]?.pushId);
     // the punch as a strike (a profile with one): its phase from the last (his engaged state's) and what holds now
