@@ -243,7 +243,8 @@ function contestDrive(host: MotorHost, pl: MotorHost['players'][number], drive: 
   const K = st.profile;
   const him = host.players.find((o) => o.id === blk.target);
   const dt = host.physics.dt;
-  if (blk.phase !== 'engaged' || !supported || !pl.sus?.active || !pl.feet || !him || him.rag) {
+  // (p55, space: the rusher past the blocker, neither contests: the rusher runs for the point, the beaten blocker holds)
+  if (blk.phase !== 'engaged' || blk.space?.pastT !== undefined || !supported || !pl.sus?.active || !pl.feet || !him || him.rag) {
     st.level *= Math.exp(-dt / K.stood.releaseS);
     // (p46, `beaten`: released with it)
     if (K.beaten && st.beaten !== undefined) st.beaten = nextBeaten(st.beaten, st.level, 0, false, dt, K.stood.releaseS);

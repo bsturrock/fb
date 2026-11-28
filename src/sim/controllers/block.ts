@@ -65,6 +65,130 @@ export interface BlockRequest {
    * (`BlockHandFight.sides`) the offense's hands hold and the defense's strike.
    */
   side?: BlockSide;
+  /**
+   * Plan 16 (p55), space (a profile with `space`, `BlockSpace`): the point on the ground the rusher is trying to reach (a
+   * quarterback's spot, a gap; world, its height ignored). The defense man with a point drives for it with the blocker
+   * in his way; the offense man with a point keeps himself between the rusher and it. Absent: a man-lock on `target`.
+   */
+  point?: Vec3;
+}
+
+/**
+ * Plan 16 (p55), space, not a man-lock (user, 2026-11-24: the defender is trying to get to a point, the blocker defends
+ * that space; engagement is a consequence). A block request with a point (`BlockRequest.point`) under a profile with this:
+ * - the pair's facts, read against the blocker's line to the point (`spaceFacts`): how far the rusher is off the
+ *   blocker's centre across it (`offM`; half a man, `halfManM`, is his centre on the blocker's shoulder), and how far his
+ *   hips are along it from the blocker's (`aheadM`, negative in front); past once they are level (`aheadM` 0 or more);
+ * - the rusher (defense) drives at the point, off the blocker's centre on the side he is on (latched at the first read),
+ *   for the edge (`rush`): across his line to the blocker, the part across it of `mps` toward the point, and toward his
+ *   side `gainPerS` per metre he is short of `edgeM` off the blocker's line to the point, at most `mps` in all; along that
+ *   line the block's own (closing, then the contest). Past, or
+ *   free (his block lost, or his man down), he runs to the point at full effort (`run`: at `mps`, braked at `brakeMps2`
+ *   to stop `stopM` short of it, facing it until within `faceM`) and stops there; he does not turn back for the blocker;
+ * - the blocker (offense) keeps himself on the line from the rusher to the point (`slide`): across his line to the
+ *   rusher, the rusher's own speed across it plus `gainPerS` per metre he is off that line, at most `maxMps` in all;
+ *   along it the block's own, facing the rusher. Beaten (the rusher past), he holds where he is, facing as he was;
+ * - a hold's front (`HandHold`): a rusher off the blocker's centre (half a man or more) or past is not in front;
+ * - the rep's result (the summary's `rep`): when the rusher was past, when he came within `reachM` of the point, his
+ *   closest approach to it.
+ */
+export interface BlockSpace {
+  id: string;
+  halfManM: number;
+  rush: { edgeM: number; gainPerS: number; mps: number };
+  run: { mps: number; brakeMps2: number; stopM: number; faceM: number };
+  slide: { gainPerS: number; maxMps: number };
+  reachM: number;
+}
+
+/**
+ * Plan 16 (p55): the first space. Half a man 0.23 m (his centre on the blocker's shoulder: the body's shoulder half width);
+ * the rusher for the edge 0.46 m off the blocker's line (a man off: his inside shoulder on the blocker's outside one) at
+ * 4 m/s per metre short of it, at most 1.2 m/s; past and free at 3 m/s to the point, braked at 1 m/s2 (under the walking
+ * request's own 1.2 m/s2 ramp, which a harder plan overruns) to stop 0.3 m short of it, facing it to within 0.6 m; the
+ * blocker sliding at 4 m/s per metre off the line, at most 2 m/s; reached within 1 m.
+ */
+export const SPACE_V1: BlockSpace = { id: 'space-v1', halfManM: 0.23, rush: { edgeM: 0.46, gainPerS: 4, mps: 1.2 }, run: { mps: 3, brakeMps2: 1, stopM: 0.3, faceM: 0.6 }, slide: { gainPerS: 4, maxMps: 2 }, reachM: 1 };
+
+/** Plan 16 (p55): a block profile with space (`BlockSpace`), under an id that names it. */
+export const withSpace = (p: BlockProfile, S: BlockSpace): BlockProfile => ({ ...p, id: `${p.id}+${S.id}`, space: S });
+
+/** Plan 16 (p55, `BlockSpace`): the pair's facts against the blocker's line to the point (m, horizontal). */
+export interface SpaceFacts {
+  /** the rusher's centre across the line (+ the blocker's line's left: (n.z, 0, -n.x) of its direction n) */
+  offM: number;
+  /** the rusher's centre along the line from the blocker's (negative: in front of him, between him and the point's far side) */
+  aheadM: number;
+  /** the rusher's centre to the point */
+  toPointM: number;
+}
+
+/** Plan 16 (p55): the pair's facts (`SpaceFacts`) from the blocker's and the rusher's centres and the point (world). */
+export function spaceFacts(blocker: Vec3, rusher: Vec3, point: Vec3): SpaceFacts {
+  const n = norm(horiz(sub(point, blocker)), v3(0, 0, 1));
+  const m = v3(n.z, 0, -n.x);
+  const d = horiz(sub(rusher, blocker));
+  return { offM: dot(d, m), aheadM: dot(d, n), toPointM: len(horiz(sub(point, rusher))) };
+}
+
+/**
+ * Plan 16 (p55): a man's space state (`BlockState.space`), the simulation's from the pair's facts each substep: the
+ * facts now; the rusher's side of the blocker's line (+1 its left, `SpaceFacts.offM`; latched at the first read); when
+ * the rusher was first past (latched); when he first came within `reachM` of the point, and his closest approach to it.
+ */
+export interface SpaceState extends SpaceFacts {
+  side: 1 | -1;
+  pastT?: number;
+  reachedT?: number;
+  closestM: number;
+}
+
+/** Plan 16 (p55): one substep of the space state (`SpaceState`) from the last (`was`; undefined: none yet), the facts now, at `t`. */
+export function nextSpace(was: SpaceState | undefined, f: SpaceFacts, t: number, S: BlockSpace): SpaceState {
+  const pastT = was?.pastT ?? (f.aheadM >= 0 ? t : undefined);
+  const reachedT = was?.reachedT ?? (f.toPointM <= S.reachM ? t : undefined);
+  return { ...f, side: was?.side ?? (f.offM >= 0 ? 1 : -1), closestM: Math.min(was?.closestM ?? Infinity, f.toPointM), ...(pastT !== undefined ? { pastT } : {}), ...(reachedT !== undefined ? { reachedT } : {}) };
+}
+
+/** Plan 16 (p55, `BlockSpace`, `HandHold`): the rusher in front of the blocker by space: not off his centre by half a man, not past. Without space, in front. */
+export const spaceFront = (S: BlockSpace | undefined, sp: Pick<SpaceState, 'offM' | 'pastT'> | undefined): boolean => !S || !sp || (Math.abs(sp.offM) < S.halfManM && sp.pastT === undefined);
+
+/** The horizontal part of `v` across the unit horizontal `dir`. */
+const acrossOf = (v: Vec3, dir: Vec3): Vec3 => sub(horiz(v), scale(dir, dot(horiz(v), dir)));
+
+/**
+ * Plan 16 (p55, `BlockSpace.slide`): the blocker's speed across his line to the rusher (`dir`, from `me` to `him`; world,
+ * horizontal): the rusher's own across it (`hisV`) plus `gainPerS` times how far he is off the line from the rusher to the
+ * point, toward it, at most `maxMps` in all.
+ */
+export function slideAcross(S: BlockSpace['slide'], me: Vec3, him: Vec3, hisV: Vec3, point: Vec3, dir: Vec3): Vec3 {
+  const n = norm(horiz(sub(point, him)), scale(dir, -1));
+  const r = horiz(sub(me, him));
+  const off = sub(scale(n, dot(r, n)), r);
+  const v = add(acrossOf(hisV, dir), scale(acrossOf(off, dir), S.gainPerS));
+  const s = len(v);
+  return s > S.maxMps ? scale(v, S.maxMps / s) : v;
+}
+
+/**
+ * Plan 16 (p55, `BlockSpace.rush`): the rusher's speed across his line to the blocker (`dir`, from `me` to `him`): the part
+ * across it of `mps` toward the point, and for the edge on his `side` of the blocker's line to the point `gainPerS` per
+ * metre he is short of `edgeM` off that line (none once he is that far out), at most `mps` in all.
+ */
+export function rushAcross(S: BlockSpace['rush'], me: Vec3, him: Vec3, point: Vec3, side: 1 | -1, dir: Vec3): Vec3 {
+  const short = S.edgeM - side * spaceFacts(him, me, point).offM;
+  const n = norm(horiz(sub(point, him)), dir);
+  const out = norm(acrossOf(scale(v3(n.z, 0, -n.x), side), dir), v3());
+  const v = add(acrossOf(scale(norm(horiz(sub(point, me)), dir), S.mps), dir), scale(out, clamp(S.gainPerS * short, 0, S.mps)));
+  const sp = len(v);
+  return sp > S.mps ? scale(v, S.mps / sp) : v;
+}
+
+/** Plan 16 (p55, `BlockSpace.run`): the rusher's velocity to the point (world, horizontal): at `mps`, braked to stop `stopM` short of it. */
+export function toPointVelocity(S: BlockSpace['run'], me: Vec3, point: Vec3): Vec3 {
+  const d = horiz(sub(point, me));
+  const left = len(d) - S.stopM;
+  return left > 0 ? scale(norm(d, v3(0, 0, 1)), Math.min(S.mps, Math.sqrt(2 * S.brakeMps2 * left))) : v3();
 }
 
 /** Plan 16 (p53): a blocker's side of the ball. */
@@ -268,6 +392,8 @@ export interface BlockProfile {
   runIn?: BlockRunIn;
   /** Plan 16 (p50): the hand fight, each hand with its own state (`BlockHandFight`, `BlockState.hands`); absent, none. */
   handFight?: BlockHandFight;
+  /** Plan 16 (p55): space, a request's point (`BlockSpace`, `BlockRequest.point`); absent, a point is ignored. */
+  space?: BlockSpace;
 }
 
 /**
@@ -2116,6 +2242,8 @@ export interface BlockState {
   holdingS?: number;
   /** Plan 16 (p53, `HandStrike`): when his last strike landed (a defense re-punch on his man, s); absent, none. */
   struckT?: number;
+  /** Plan 16 (p55, `BlockSpace`): the pair's facts against the blocker's line to the point and the rep so far (a request with a point under a profile with space, a side); absent without. */
+  space?: SpaceState;
 }
 
 /** The engaged state's fault switches (`SimDebug.block`; tests' negative controls). */
@@ -2148,6 +2276,8 @@ export interface BlockDebug {
   strikeFree?: boolean;
   /** Plan 16 (p53) fault, the re-load: a re-punch landed leaves how far he is beaten as it was. */
   reloadFree?: boolean;
+  /** Plan 16 (p55) fault, space: a hold's front does not read the pair's facts (`spaceFront`): a rusher off the blocker's centre or past him is in front. */
+  spaceFrontless?: boolean;
 }
 
 /**
@@ -2486,23 +2616,35 @@ export class BlockController implements Controller {
       const pre = R.stance ? P.preSnap?.[preSnapKey(R.stance)] : undefined;
       return pre && me ? this.preSnap(ctx, pre, me, him) : stand('block:waiting');
     }
-    // his man gone or down: the block is over (no request; the arms rest, every push ends)
+    // (p55, `space`: a point to rush for (defense) or to protect (offense), and the pair's facts from his engaged state)
+    const SP = P.space && R.point ? P.space : undefined;
+    const sideOf = blockSide(R);
+    const role = SP ? (sideOf === 'defense' ? 'rusher' : sideOf === 'offense' ? 'blocker' : undefined) : undefined;
+    const sp = role && ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].space : undefined;
+    const myBody = ctx.bodies[ctx.self];
+    const effort = clamp(R.effort, 0, 1);
+    // his man gone or down: the block is over (no request; the arms rest, every push ends); (p55) a rusher's man down, he is
+    // free: to the point
     if (!me || !him || him.controlMode !== 'supported' || him.representation !== 'proxy') {
       this.anchor = null;
-      return stand('block:over');
+      return role === 'rusher' && me ? this.toPoint(SP!, R.point!, me, myBody) : stand('block:over');
     }
-    const effort = clamp(R.effort, 0, 1);
     const d = horiz(sub(him.position, me.position));
     const dist = len(d);
     const dir = norm(d, this.lastFacing);
+    // (p55: the rusher past him, the blocker beaten holds where he is, facing as he was)
+    if (role === 'blocker' && sp?.pastT !== undefined) return this.spaceStill(me, myBody, effort);
+    const phase: BlockPhase = ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].phase : 'approach';
+    // (p55: the rusher past him or free runs to the point and stops there)
+    if (role === 'rusher' && (phase === 'lost' || sp?.pastT !== undefined)) return this.toPoint(SP!, R.point!, me, myBody);
     this.lastFacing = dir;
-    const myBody = ctx.bodies[ctx.self];
     const hisBody = ctx.bodies[R.target];
     const gap = dist - frontOf(myBody, me.rotation, dir) - frontOf(hisBody, him.rotation, scale(dir, -1));
-    const phase: BlockPhase = ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].phase : 'approach';
     // his sideways motion across the line between them, matched (re-fit when he moves sideways)
     const hv = horiz(him.linearVelocity);
-    const across = sub(hv, scale(dir, dot(hv, dir)));
+    // (p55, `space`: the blocker slides onto the line from the rusher to the point; the rusher goes for the edge beside him)
+    const rushSide = (): 1 | -1 => sp?.side ?? (spaceFacts(him.position, me.position, R.point!).offM >= 0 ? 1 : -1);
+    const across = role === 'blocker' ? slideAcross(SP!.slide, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
     const obs = ctx.observed.arms[ctx.self];
     const handOn = SIDES.some((side) => !!obs?.[side]?.pushId);
     // the punch as a strike (a profile with one): its phase from the last (his engaged state's) and what holds now
@@ -2759,6 +2901,47 @@ export class BlockController implements Controller {
       posture: { leanDirWorld: leanV ? norm(leanV, dir) : dir, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
       block: { request: { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm } } : {}) },
       debug: { phase: `block:${phase}`, gap, along, hands, ...(K ? { punch: pu?.phase ?? null, reachM } : {}), ...(fire ? { fire: true } : {}), ...(P.lanes ? { lane: lane ?? null } : {}), ...(U ? { under: uw } : {}) },
+    };
+  }
+
+  /** Plan 16 (p55): his hands at the ready point in front of his chest (world), both arms reaching there. */
+  private readyArms(me: ControllerContext['observed']['bodies'][string], myBody: BodyProfile): Record<ArmSide, ArmIntent> {
+    const P = this.profile;
+    const at = (side: ArmSide): ArmIntent => ({ action: 'reach', targetWorld: add(me.position, qRot(me.rotation, v3(sideSignX(myBody, side) * P.ready.x, P.ready.y, frontOf(myBody, { x: 0, y: 0, z: 0, w: 1 }, v3(0, 0, 1)) + P.ready.forwardM))) });
+    return { left: at('left'), right: at('right') };
+  }
+
+  /**
+   * Plan 16 (p55, `BlockSpace.run`): the rusher past the blocker or free of him runs to the point and stops there, facing
+   * his way, in his block's stance, his hands at the ready point (every push ends); he still asks to block (his engaged
+   * state and the rep go on), but nothing turns him back to his man.
+   */
+  private toPoint(S: BlockSpace, point: Vec3, me: ControllerContext['observed']['bodies'][string], myBody: BodyProfile): PlayerIntent {
+    const P = this.profile;
+    const v = toPointVelocity(S.run, me.position, point);
+    const to = horiz(sub(point, me.position));
+    if (len(to) > S.run.faceM) this.lastFacing = norm(to, this.lastFacing);
+    return {
+      locomotion: { desiredVelocityWorld: v, desiredFacingWorld: this.lastFacing, effort: 1, yawEffort: 1, stance: this.stanceRequest(P.stance) },
+      arms: this.readyArms(me, myBody),
+      posture: { leanDirWorld: this.lastFacing, leanRad: rad(P.stance.leanDeg), hinge: { rad: rad(P.stance.hingeDeg), dropM: P.stance.dropM } },
+      block: { request: { ...this.spec.request }, profile: P },
+      debug: { phase: 'block:toPoint', toPointM: len(horiz(sub(point, me.position))) },
+    };
+  }
+
+  /**
+   * Plan 16 (p55, `BlockSpace`): the blocker beaten (the rusher past him) holds where he is, facing as he was, in his
+   * block's stance, his hands at the ready point. What a beaten blocker does about it is not built (plan 16 item 7, step d).
+   */
+  private spaceStill(me: ControllerContext['observed']['bodies'][string], myBody: BodyProfile, effort: number): PlayerIntent {
+    const P = this.profile;
+    return {
+      locomotion: { desiredVelocityWorld: v3(), desiredFacingWorld: this.lastFacing, effort, yawEffort: 1, stance: this.stanceRequest(P.stance) },
+      arms: this.readyArms(me, myBody),
+      posture: { leanDirWorld: this.lastFacing, leanRad: rad(P.stance.leanDeg), hinge: { rad: rad(P.stance.hingeDeg), dropM: P.stance.dropM } },
+      block: { request: { ...this.spec.request }, profile: P },
+      debug: { phase: 'block:beaten' },
     };
   }
 

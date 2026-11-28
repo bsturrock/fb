@@ -10,6 +10,7 @@ import { playbackLabel, runClipProfileExport } from './run-clip';
 import { ruleProfileExport } from './rules';
 import { round, rv, yawOf, horiz, len, upOf, dot, clamp, deg } from './vec';
 import type { Simulation, PlayerRuntime, PlayerTraceRow, TraceRow } from './simulation';
+import type { SpaceState } from './controllers/block';
 
 /** What the evidence output reads from the simulation. */
 export type EvidenceHost = Pick<
@@ -294,9 +295,12 @@ export function limitReportOf(host: EvidenceHost, pl: PlayerRuntime): Record<str
   };
 }
 
+const repOf = (r: SpaceState) => ({ pastT: r.pastT !== undefined ? round(r.pastT, 4) : null, reachedT: r.reachedT !== undefined ? round(r.reachedT, 4) : null, closestM: round(r.closestM, 4), offM: round(r.offM, 4), aheadM: round(r.aheadM, 4) });
+
 export function summaryOf(host: EvidenceHost): Record<string, unknown> {
   // (plan 16 p53: a hand fight with sides, each blocker's hands' holds kept outside a hold's conditions, s; absent without)
   const holders = host.players.filter((pl) => pl.block?.holdingS !== undefined);
+  const reps = host.players.filter((pl) => pl.spaceRep !== undefined);
   return {
     fixtureId: host.def.id,
     result: host.result,
@@ -312,5 +316,8 @@ export function summaryOf(host: EvidenceHost): Record<string, unknown> {
       }),
     ),
     ...(holders.length ? { holding: Object.fromEntries(holders.map((pl) => [pl.id, round(pl.block!.holdingS!, 4)])) } : {}),
+    // (plan 16 p55: a block with a point, each man's rep as his space state last had it: when the rusher was past the
+    // blocker, when he came within reach of the point, his closest approach to it, and the pair's facts at the end; absent without)
+    ...(reps.length ? { rep: Object.fromEntries(reps.map((pl) => [pl.id, repOf(pl.spaceRep!)])) } : {}),
   };
 }

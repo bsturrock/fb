@@ -43,7 +43,7 @@ import type { AuditPrev, TransitionDelta } from './transition-audit';
 import { observeRules } from './rule-wiring';
 import { applySupport, prepDropM, supportTargets, updateProbes } from './support-runtime';
 import { advanceHinge, legOmega, legRotation, type HingeState } from './hinge';
-import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, squareInFront, type BlockState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
+import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, spaceFacts, spaceFront, squareInFront, type BlockRequest, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
 import { bornHeld, convertPlayers, releaseBornPairs, separateBornPairs, takedownHold } from './conversion';
 import { observeContacts } from './contact-observation';
 import type { Part } from './free-ground';
@@ -165,6 +165,11 @@ export interface PlayerRuntime {
    * request (`PlayerIntent.block`) and what holds between him and his man (advanceBlock). Absent while he is not blocking.
    */
   block?: BlockState;
+  /**
+   * Plan 16 (p55, `BlockSpace`): his space state as it last was (`BlockState.space`), kept when his block state is not (a
+   * fall, a block over): the rep's result for the summary. Absent: he never had one.
+   */
+  spaceRep?: SpaceState;
   /**
    * Contact motion polish 1.2, the ride-down's come-down (`WrapRideDown`): since when (s) the riding tackler has had no
    * foot to stand on, no contact with the carrier and no hold of him, the carrier off his support (`rideUnsupported`).
@@ -1244,6 +1249,8 @@ export class Simulation {
       if ((this.contactObs[pl.id] ?? []).some((o) => o.other === tid)) on = true;
     }
     const r = advanceBlockState(pl.block, req, on, this.t, this.opts.debug?.block);
+    // (p55, space: the pair's facts against the blocker's line to the point, and the rep so far)
+    if (r.st && req?.profile.space && req.request.point) this.advanceSpace(pl, r.st, req.request, req.profile.space);
     // (p45, the inside lane: won by who gets there, once, and kept with the engaged state)
     if (r.st && req?.profile.lanes && !r.st.lane && tid && this.arms) {
       const him = this.players.find((o) => o.id === tid);
@@ -1283,6 +1290,34 @@ export class Simulation {
   }
 
   /**
+   * Plan 16 (p55, `BlockSpace`): one substep of a man's space state (`nextSpace`) from the pair's centres (their bodies as
+   * they stand) and his request's point; the blocker is the offense man, the rusher the defense. His man down, the
+   * rusher's distance to the point goes on (his facts against the blocker as they last were); the blocker's stops. Events:
+   * `spacePast`, `spaceReached`.
+   */
+  private advanceSpace(pl: PlayerRuntime, st: BlockState, R: BlockRequest, S: BlockSpace): void {
+    const side = blockSide(R);
+    if ((side !== 'offense' && side !== 'defense') || !R.point) return;
+    const him = this.players.find((o) => o.id === R.target);
+    const mine = vc(pl.proxy.body.translation());
+    const was = st.space;
+    let f: SpaceFacts;
+    if (!him || him.rag || him.controlMode !== 'supported') {
+      if (side === 'offense' || !was) return;
+      f = { offM: was.offM, aheadM: was.aheadM, toPointM: len(horiz(sub(R.point, mine))) };
+    } else {
+      const his = vc(him.proxy.body.translation());
+      f = side === 'offense' ? spaceFacts(mine, his, R.point) : spaceFacts(his, mine, R.point);
+    }
+    const sp = nextSpace(was, f, this.t, S);
+    st.space = sp;
+    pl.spaceRep = sp;
+    const rusher = side === 'defense' ? pl.id : R.target;
+    if (sp.pastT !== undefined && was?.pastT === undefined) this.emit('spacePast', pl.id, { rusher, offM: round(sp.offM, 4), aheadM: round(sp.aheadM, 4) });
+    if (sp.reachedT !== undefined && was?.reachedT === undefined) this.emit('spaceReached', pl.id, { rusher, toPointM: round(sp.toPointM, 4) });
+  }
+
+  /**
    * Plan 16 (p53, `HandSides`): one substep of a blocker's sides in the hand fight, after his hands' own (`advanceHands`).
    * A re-punch of his that ended on his man puts him back under (his contest's `beaten` cut to his stood level's excess
    * over his man's); on defense it is his strike (`BlockState.struckT`). On offense, each hand's hold
@@ -1311,7 +1346,8 @@ export class Simulation {
     const hb = him.proxy.body;
     const hq = hb.rotation();
     const ht = vc(hb.translation());
-    const front = squareInFront(SD.hold, vc(me.translation()), levelForwardOf(me.rotation()), ht, levelForwardOf(hq));
+    // (p55, space: the rusher off his centre by half a man, or past him, is not in front)
+    const front = squareInFront(SD.hold, vc(me.translation()), levelForwardOf(me.rotation()), ht, levelForwardOf(hq)) && (this.opts.debug?.block?.spaceFrontless || spaceFront(req.profile.space, st.space));
     const M = { rule: SD.hold, offense: true, front, level: st.contest?.level ?? 0 };
     for (const s of ['left', 'right'] as ArmSide[]) {
       const pu2 = A.pushOf(pl.id, s);
@@ -2195,7 +2231,7 @@ export class Simulation {
     for (const pl of this.players) balance[pl.id] = this.balanceState(pl);
     // plan 16: the engaged states (absent while nobody blocks)
     let block: Snapshot['block'];
-    for (const pl of this.players) if (pl.block) (block ??= {})[pl.id] = { target: pl.block.target, phase: pl.block.phase, since: pl.block.since, ...(pl.block.punch ? { punch: { ...pl.block.punch } } : {}), ...(pl.block.give ? { give: pl.block.give.level } : {}), ...(pl.block.contest ? { stood: pl.block.contest.level } : {}), ...(pl.block.contest?.beaten !== undefined ? { beaten: pl.block.contest.beaten } : {}), ...(pl.block.lane ? { lane: pl.block.lane } : {}), ...(pl.block.hands ? { hands: { left: { ...pl.block.hands.left }, right: { ...pl.block.hands.right } } as Record<ArmSide, HandState> } : {}), ...(pl.block.holdingS !== undefined ? { holding: pl.block.holdingS } : {}) };
+    for (const pl of this.players) if (pl.block) (block ??= {})[pl.id] = { target: pl.block.target, phase: pl.block.phase, since: pl.block.since, ...(pl.block.punch ? { punch: { ...pl.block.punch } } : {}), ...(pl.block.give ? { give: pl.block.give.level } : {}), ...(pl.block.contest ? { stood: pl.block.contest.level } : {}), ...(pl.block.contest?.beaten !== undefined ? { beaten: pl.block.contest.beaten } : {}), ...(pl.block.lane ? { lane: pl.block.lane } : {}), ...(pl.block.hands ? { hands: { left: { ...pl.block.hands.left }, right: { ...pl.block.hands.right } } as Record<ArmSide, HandState> } : {}), ...(pl.block.holdingS !== undefined ? { holding: pl.block.holdingS } : {}), ...(pl.block.space ? { space: { ...pl.block.space } } : {}) };
     return { tick: this.tick, substep, t: this.t, bodies, contacts, pairGap: { ...this.pairGap }, arms, wrap, balance, ...(block ? { block } : {}) };
   }
 
