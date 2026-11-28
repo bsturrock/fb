@@ -215,13 +215,16 @@ describe('plan 16 (p55), space: a point to rush for and to protect', () => {
     expect(twin.holding).toBe(0);
   });
 
-  it('flag off: no fixture asks for a point or space, and no summary has a rep; (twin) the constructed scene with one has it', async () => {
-    for (const d of allFixtures())
+  it('space only where a scene asks for it: outside the BL family no man has a point or space; in it a man has a point exactly when his profile has space and his scene a point; no summary has a rep without one; (twin) the constructed scene with one has it', async () => {
+    for (const d of allFixtures()) {
+      const scene = BL_SCENES.find((x) => x.id === d.id);
       for (const p of d.players) {
         const c = p.controller as { kind?: string; request?: { point?: unknown }; profile?: { space?: unknown } } | undefined;
-        expect(c?.request?.point, `${d.id} ${p.id}`).toBeUndefined();
-        expect(c?.profile?.space, `${d.id} ${p.id}`).toBeUndefined();
+        const has = c?.request?.point !== undefined;
+        expect(c?.profile?.space !== undefined, `${d.id} ${p.id}: space with the point`).toBe(has);
+        expect(has, `${d.id} ${p.id}: a point only in a BL scene that asks for one`).toBe(d.milestone === 'BL' && !!scene?.point);
       }
+    }
     const plain = await run(edge(null), 3.3, 3.5, undefined, true);
     expect(plain.rep).toBeNull();
     const pointed = await run(edge(S), 3.3, 3.5);

@@ -402,6 +402,19 @@ export const BL_SCENES: BlockSceneOpts[] = [
     // (p54: on the tops of his shoulders; on his arms the blocker falls at 5.7 s, overpowered after the rusher's strike)
     outsideOnArm: false,
   },
+  {
+    id: 'BL-F14-edgeRush',
+    title: "Edge rush, space: the pass-rush set (A in the two-point set holds at effort 0.5, B in the three-point defense rushes at 0.6, 2 m apart, the snap at 3.3 s; 8 s), B shaded 0.35 m to A's outside, a point 6.4 m (7 yd) behind A for B to reach and A to protect (SPACE_V1); no hand moves. B works for the edge, A slides with him, staying between him and the point (p55)",
+    A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3),
+    B: setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3),
+    sepM: 2,
+    offsetX: 0.35,
+    durationS: 8,
+    ...NEWER_SET,
+    toeOut: true,
+    handFight: HANDS_V7,
+    point: { x: 0, behindM: 6.4 },
+  },
 ];
 
 /** The BL family: the scenes, and the off-centre one mirrored (BL-F6). */
