@@ -43,7 +43,7 @@ import type { AuditPrev, TransitionDelta } from './transition-audit';
 import { observeRules } from './rule-wiring';
 import { applySupport, prepDropM, supportTargets, updateProbes } from './support-runtime';
 import { advanceHinge, legOmega, legRotation, type HingeState } from './hinge';
-import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, spaceFacts, spaceFront, squareInFront, type BlockRequest, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
+import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, spaceFacts, spaceFront, squareInFront, type BlockRequest, type HandRip, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
 import { bornHeld, convertPlayers, releaseBornPairs, separateBornPairs, takedownHold } from './conversion';
 import { observeContacts } from './contact-observation';
 import type { Part } from './free-ground';
@@ -1070,7 +1070,7 @@ export class Simulation {
       this.idleSway(pl);
     }
     // plan 16 (p50), the hand fight: a swipe's chop meeting his man's arm as the two are shown, after every man's decision
-    if (this.players.some((p) => p.block?.hands && (p.intent.block?.profile.handFight?.swipe || p.intent.block?.profile.handFight?.rePunch))) this.handContacts();
+    if (this.players.some((p) => p.block?.hands && (p.intent.block?.profile.handFight?.swipe || p.intent.block?.profile.handFight?.rePunch || p.intent.block?.profile.handFight?.rip))) this.handContacts();
     // 4. clear application-owned force/torque accumulators (once, before any contribution)
     for (const pl of this.players)
       for (const b of this.activeBodies(pl)) {
@@ -1278,6 +1278,11 @@ export class Simulation {
         // (p52, the re-punch: begun, its punch thrown (inside: its gap open), ended (landed: on him))
         if (h.doing === 'repunching' && w?.doing !== 'repunching') this.emit('handRePunch', pl.id, { hand: s, n: h.rePunch!.n, target: tid ?? null });
         if (h.rePunch?.stage === 'punch' && w?.rePunch?.stage === 'load') this.emit('handRePunchThrown', pl.id, { hand: s, n: h.rePunch.n, inside: !!h.rePunch.inside });
+        // (p55, the rip: begun, driven, running past, ended (lifted: his man's arm; ran: past or back in front))
+        if (h.doing === 'ripping' && w?.doing !== 'ripping') this.emit('handRip', pl.id, { hand: s, n: h.rip!.n, target: tid ?? null });
+        if (h.rip?.stage === 'drive' && w?.rip?.stage === 'load') this.emit('handRipDrive', pl.id, { hand: s, n: h.rip.n });
+        if (h.rip?.stage === 'run' && w?.rip?.stage === 'drive') this.emit('handRipRun', pl.id, { hand: s, n: h.rip.n });
+        if (w?.doing === 'ripping' && h.doing !== 'ripping') this.emit('handRipEnd', pl.id, { hand: s, n: w.rip!.n, lifted: w.rip!.liftT !== undefined, ran: w.rip!.stage === 'run', heldS: round(this.t - w.since, 4) });
         if (w?.doing === 'repunching' && h.doing !== 'repunching') this.emit('handRePunchEnd', pl.id, { hand: s, n: w.rePunch!.n, landed: h.doing === 'home', lane: h.lane ?? null, heldS: round(this.t - w.since, 4) });
       }
       // (p53, the hands' sides: the defense's re-punch landed is his strike; the offense's hands' holds)
@@ -1379,14 +1384,19 @@ export class Simulation {
       const H = p.block?.hands;
       const S = p.intent.block?.profile.handFight?.swipe;
       const RP = p.intent.block?.profile.handFight?.rePunch;
+      const RR = p.intent.block?.profile.handFight?.rip;
       const him = p.block ? this.players.find((o) => o.id === p.block!.target) : undefined;
-      if (!H || (!S && !RP) || !p.pose || p.rag || !him?.pose || him.rag) continue;
+      if (!H || (!S && !RP && !RR) || !p.pose || p.rag || !him?.pose || him.rag) continue;
       const L = p.pose.jointLandmarksWorld;
       const M = him.pose.jointLandmarksWorld;
       for (const side of ['left', 'right'] as ArmSide[]) {
         const h = H[side];
         if (RP && h.doing === 'repunching') {
           this.rePunchContact(p, him, side, RP, R);
+          continue;
+        }
+        if (RR && h.doing === 'ripping') {
+          this.ripContact(p, him, side, RR, R);
           continue;
         }
         if (!S) continue;
@@ -1453,6 +1463,46 @@ export class Simulation {
       k.lane = 'outside';
     }
     this.emit('handWash', p.id, { hand: side, target: him.id, at, n: w.n, pushEnded: ended, landed, gapM: Number.isFinite(gapM) ? round(gapM, 4) : null });
+  }
+
+  /**
+   * Plan 16 (p55, `HandRip`): p's rip on hand `side`, driving, against his man as both are shown: his palm's ball or his
+   * forearm within `hitTolM` of his man's arm on that side (upper arm or forearm), with p off his man's centre by half a man
+   * and not past (p's `BlockState.space`), lifts that arm once: its push ends (`ArmSystem.knock`, so its hold breaks) and
+   * its hand takes the knock (`HandKnockFact`, along `lift`: up, out to his side and back toward him; `lift: true`, opening
+   * nothing; with sides, its elbow turned from the pole its pose had). Square in front, nothing. Fault
+   * (`BlockDebug.ripUngated`): whatever the pair's facts.
+   */
+  private ripContact(p: PlayerRuntime, him: PlayerRuntime, side: ArmSide, RR: HandRip, R: RagdollProfile): void {
+    const h = p.block!.hands![side];
+    const w = h.rip;
+    if (!w || w.stage !== 'drive' || (h.hit !== undefined && h.hit >= w.stageT)) return;
+    const sp = p.block!.space;
+    const SP = p.intent.block?.profile.space;
+    if (!this.opts.debug?.block?.ripUngated && !(sp && SP && Math.abs(sp.offM) >= SP.halfManM && sp.pastT === undefined)) return;
+    const L = p.pose!.jointLandmarksWorld;
+    const M = him.pose!.jointLandmarksWorld;
+    const [, mf, palm] = armShapes(R, side, L[`${side}Shoulder`], L[`${side}Elbow`], L[`${side}Wrist`], L[`${side}Palm`]);
+    const [ua, fa] = armShapes(R, side, M[`${side}Shoulder`], M[`${side}Elbow`], M[`${side}Wrist`], M[`${side}Palm`]);
+    let gapM = Infinity;
+    for (const x of [palm, mf]) for (const y of [ua, fa]) {
+      if (y.kind !== 'capsule') continue;
+      if (x.kind === 'ball') gapM = Math.min(gapM, Math.sqrt(segmentDistanceSq(x.c, x.c, y.a, y.b)) - x.r - y.r);
+      else if (x.kind === 'capsule') gapM = Math.min(gapM, Math.sqrt(segmentDistanceSq(x.a, x.b, y.a, y.b)) - x.r - y.r);
+    }
+    if (gapM > RR.hitTolM) return;
+    h.hit = this.t;
+    const root = vc(him.proxy.body.translation());
+    const outH = norm(horiz(sub(M[`${side}Shoulder`], root)), v3(1, 0, 0));
+    const back = norm(horiz(sub(root, vc(p.proxy.body.translation()))), v3(0, 0, 1));
+    const dirW = norm(add(addScaled(scale(outH, RR.lift.out), back, RR.lift.back), v3(0, RR.lift.up, 0)), v3(0, 1, 0));
+    const ended = this.arms?.knock(him.id, side) ?? false;
+    const k = him.block?.hands?.[side];
+    if (k && him.block?.target === p.id) {
+      const pole = him.intent.block?.profile.handFight?.sides ? this.arms?.poleOf(him.id, side) : null;
+      k.knock = { t: this.t, dirW, palmW: { ...M[`${side}Palm`] }, by: p.id, ended, lift: true, ...(pole ? { poleL: pole } : {}) };
+    }
+    this.emit('handRipLift', p.id, { hand: side, target: him.id, n: w.n, pushEnded: ended, offM: sp ? round(sp.offM, 4) : null, gapM: round(gapM, 4) });
   }
 
   /**

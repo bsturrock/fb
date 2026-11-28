@@ -61,6 +61,11 @@ export interface BlockRequest {
    */
   rePunches?: RePunchRequest[];
   /**
+   * Plan 16 (p55), the rip (a profile with `handFight.rip` and `space`): the rips he is asked for (`RipRequest`), each once,
+   * in order. Absent: none.
+   */
+  rips?: RipRequest[];
+  /**
    * Plan 16 (p53): his side of the ball (`blockSide`; absent, his pre-snap stance's). Under a hand fight with sides
    * (`BlockHandFight.sides`) the offense's hands hold and the defense's strike.
    */
@@ -213,6 +218,17 @@ export interface SwipeRequest {
  * his man's arm on that side (`HandRePunch`). Whether it gets inside is the gap's and the arms' own.
  */
 export interface RePunchRequest {
+  atS: number;
+  hand: ArmSide;
+}
+
+/**
+ * Plan 16 (p55): a rip asked of a rusher (`BlockRequest.rips`): from `atS` (s), once he is engaged with his punch through
+ * and his hand `hand` at home, that hand (his inside one, nearer the blocker's centre as he works for the edge) rips up
+ * through his man's armpit on that side (`HandRip`) and his other hand chops that arm of his man's (a swipe at the arm
+ * across from it, `HandSwipe`). Whether it lifts the arm is the pair's facts' and the arms' own.
+ */
+export interface RipRequest {
   atS: number;
   hand: ArmSide;
 }
@@ -430,6 +446,8 @@ export interface BlockHandFight {
    * (`sidedLeverage`). Absent, the re-punch as p52's (either man's for the inside).
    */
   sides?: HandSides;
+  /** Plan 16 (p55): the rip (`HandRip`, asked by `BlockRequest.rips`); absent, none. */
+  rip?: HandRip;
 }
 
 /**
@@ -767,6 +785,101 @@ export const HANDS_V7: BlockHandFight = {
 };
 
 /**
+ * Plan 16 (p55), the rip (`BlockHandFight.rip`): a rusher's inside arm driven low to high up through the blocker's armpit
+ * on that side, lifting that arm off him, so his shoulder gets past. The load (`loadS`): the hand leaves the blocker and
+ * drops along an eased curve to `load.downM` under his shoulder, `load.fwdM` ahead of it and `load.inM` in from it (his
+ * level frame at that shoulder: by his hip), the elbow's pole `load.pole`, and is held there while he closes (the run
+ * below, from the rip's start) until the pass point is within `reachM` of his shoulder, at most `closeS` more. The drive (`driveS`): from there up along an
+ * eased curve through the point under the blocker's upper arm on that side (`pass`: `alongF` of the way from his shoulder
+ * to his elbow, `underM` under it and `outM` out from his trunk on that side; as observed, held once the rip lifts it) to
+ * the follow-through's end over the outside of the blocker's shoulder (`thru`: `upM` over it and `outM` out from it, as
+ * observed; the arm finishes past him, not into him), the palm's top
+ * speed `mps`, the upper arm's twist rate `twistRadPs` (as the swipe's). The lift: during the drive, his palm's ball or
+ * forearm within `hitTolM` of the blocker's arm on that side as shown (the simulation's `handContacts`), with the rusher
+ * off the blocker's centre by half a man and not past (`BlockState.space`: square in front, it lifts nothing), knocks that
+ * arm (`HandKnock`; its push ended, so its hold breaks) along `lift` (up, out to his side and back toward him; opening
+ * nothing, `HandKnockFact.lift`). From the rip's start the rusher turns the corner (`run`): along the blocker's line to
+ * the point at `run.mps`, held out to the edge as the rush's (`BlockSpace.rush`), facing the point, his other hand at the
+ * ready once its chop is done; lifted, he runs on past, neither man contesting, until he is past (then on to the point) or the blocker is back in front of him (off his centre by less
+ * than `run.backF` of half a man) or `run.s` passes: then his hand goes back onto him (`HandRefit.path`). Not lifted by the drive's end,
+ * the rip failed: the hand goes back onto him. `body` (with `HandBody`): the trunk `dipDeg` further over and leaned
+ * `rollDeg` to the rip's side (that shoulder down under the blocker's pads) as the hand loads, that shoulder turned
+ * `turnDeg` through as it drives, held through the run, back to none over the re-fit's path time.
+ */
+export interface HandRip {
+  loadS: number;
+  load: { downM: number; fwdM: number; inM: number; pole: Vec3 };
+  driveS: number;
+  /** the elbow's pole as it drives (his frame, x out on that side): down, the uppercut's */
+  drivePole: Vec3;
+  /** the load held, closing on him, until the pass point is within `reachM` of his shoulder, at most `closeS` more */
+  reachM: number;
+  closeS: number;
+  pass: { alongF: number; underM: number; outM: number };
+  thru: { upM: number; outM: number };
+  mps: number;
+  twistRadPs: number;
+  hitTolM: number;
+  lift: { up: number; out: number; back: number };
+  run: { mps: number; s: number; backF: number };
+  body?: { dipDeg: number; rollDeg: number; turnDeg: number };
+}
+
+/**
+ * Plan 16 (p55): HANDS_V7 with the rip (`HandRip`): the hand dropped in 0.16 s to 45 cm under the shoulder, 8 cm ahead,
+ * 4 cm out, the elbow down and back; driven in 0.24 s through 10 cm under the blocker's upper arm 35 % of the way out from
+ * his shoulder and 6 cm out from his trunk to 20 cm over the blocker's shoulder and 12 cm out from it; met within 3 cm, the arm
+ * lifted up and out; the run past at 2.5 m/s for at most 2 s; the trunk 10 deg further over and 8 deg to that side,
+ * that shoulder 14 deg through.
+ */
+export const HANDS_V8: BlockHandFight = {
+  ...HANDS_V7,
+  id: 'hands-v8',
+  rip: {
+    loadS: 0.16,
+    load: { downM: 0.45, fwdM: 0.08, inM: -0.04, pole: v3(0, -1, -0.5) },
+    driveS: 0.24,
+    drivePole: v3(0, -1, 0),
+    reachM: 0.5,
+    closeS: 0.6,
+    pass: { alongF: 0.35, underM: 0.1, outM: 0.06 },
+    thru: { upM: 0.2, outM: 0.12 },
+    mps: 9,
+    twistRadPs: 50,
+    hitTolM: 0.03,
+    lift: { up: 0.6, out: 0.8, back: 0.2 },
+    run: { mps: 2.5, s: 2, backF: 1 },
+    body: { dipDeg: 10, rollDeg: 8, turnDeg: 14 },
+  },
+};
+
+/** Plan 16 (p55, `HandRip`): his hands' rip lifted his man's arm and is under way (the drive past the lift, or the run past). */
+export const ripRunning = (H: Partial<Record<ArmSide, HandIntent>> | undefined): boolean => !!H && SIDES.some((s) => H[s]?.doing === 'ripping' && H[s]!.rip?.liftT !== undefined);
+
+/** Plan 16 (p55, `HandRip`): the load's point (world) in a level frame at the ripping shoulder. */
+export const ripLoad = (L: LevelFrame, RP: HandRip): Vec3 => add(addScaled(addScaled(L.sh, L.out, -RP.load.inM), L.fwd, RP.load.fwdM), v3(0, -RP.load.downM, 0));
+/** Plan 16 (p55, `HandRip`): the follow-through's end (world): `thru.upM` over his man's shoulder on that side (`shW`, his centre `rootW`) and `thru.outM` out from it. */
+export const ripThrough = (RP: HandRip, shW: Vec3, rootW: Vec3): Vec3 => add(addScaled(shW, norm(horiz(sub(shW, rootW)), v3(1, 0, 0)), RP.thru.outM), v3(0, RP.thru.upM, 0));
+/**
+ * Plan 16 (p55, `HandRip`): the point the rip passes under his man's upper arm (shoulder `shW` to elbow `elW`, his centre
+ * `rootW`): `pass.alongF` of the way along it, `pass.underM` under it and `pass.outM` out from his trunk on that side.
+ */
+export const ripPass = (RP: HandRip, shW: Vec3, elW: Vec3, rootW: Vec3): Vec3 => add(addScaled(addScaled(shW, sub(elW, shW), RP.pass.alongF), norm(horiz(sub(shW, rootW)), v3(1, 0, 0)), RP.pass.outM), v3(0, -RP.pass.underM, 0));
+
+/**
+ * Plan 16 (p55, `HandRip.run`): the rusher's velocity running past the blocker (both centres, world): along the blocker's
+ * line to the point at `R.mps`, and across it out to the rush's edge on his side `side` (`BlockSpace.rush`: `gainPerS` per
+ * metre short of `edgeM` off the blocker's line, at most its `mps`; never back in).
+ */
+export function ripRunVelocity(R: HandRip['run'], S: BlockSpace, rusher: Vec3, blocker: Vec3, point: Vec3, side: 1 | -1): Vec3 {
+  const n = norm(horiz(sub(point, blocker)), v3(0, 0, 1));
+  const m = v3(n.z, 0, -n.x);
+  const off = dot(horiz(sub(rusher, blocker)), m);
+  const out = clamp(S.rush.gainPerS * (S.rush.edgeM - side * off), 0, S.rush.mps);
+  return add(scale(n, R.mps), scale(m, side * out));
+}
+
+/**
  * Plan 16 (p53, `HandHold`): his man in front of him and square to him: his man's centre (`hisP`, world) within
  * `frontDeg` of his heading `myFwd` (horizontal) from `myP`, his man's heading `hisFwd` within `squareDeg` of facing him.
  */
@@ -914,6 +1027,22 @@ export function handsBody(F: BlockHandFight, hands: Partial<Record<ArmSide, Hand
       out.turnDeg += sg * RB.thruDeg * r;
       out.dipDeg += RB.dipDeg * r;
     }
+    // (p55, the rip: over and down on that side as the hand loads, that shoulder through as it drives, held through the
+    // run past; back to none from when it ended)
+    const RB2 = F.rip?.body;
+    if (RB2 && h?.doing === 'ripping' && h.rip) {
+      const w = h.rip;
+      const e = w.stage === 'load' ? easeMinJerk((t - w.stageT) / F.rip!.loadS) : 1;
+      const d = w.stage === 'drive' ? easeMinJerk((t - w.stageT) / F.rip!.driveS) : w.stage === 'run' ? 1 : 0;
+      out.dipDeg += RB2.dipDeg * e;
+      out.rollDeg += sg * RB2.rollDeg * e;
+      out.turnDeg += sg * RB2.turnDeg * d;
+    } else if (RB2 && h?.rippedT !== undefined && back > 0 && t - h.rippedT < back) {
+      const r = 1 - easeMinJerk((t - h.rippedT) / back);
+      out.dipDeg += RB2.dipDeg * r;
+      out.rollDeg += sg * RB2.rollDeg * r;
+      out.turnDeg += sg * RB2.turnDeg * r;
+    }
     // the knock: into the side it left, as the hand is carried, then back to none
     const k = was?.[side]?.knock;
     if (k?.ended && F.knock && t >= k.t) {
@@ -934,7 +1063,7 @@ export const withHandFight = (p: BlockProfile, H: BlockHandFight): BlockProfile 
  * hands go), striking with his punch, swiping at his man's arm (`HandSwipe`), knocked off him (`HandKnock`), or going
  * straight back on him after a knock (`HandRefit`).
  */
-export type HandDoing = 'home' | 'striking' | 'swiping' | 'knocked' | 'refitting' | 'repunching';
+export type HandDoing = 'home' | 'striking' | 'swiping' | 'knocked' | 'refitting' | 'repunching' | 'ripping';
 
 /** Plan 16 (p50): where a hand is on his man (`HandState.where`): on his chest (the inside lane), on his shoulder (the outside). */
 export type HandWhere = 'chest' | 'shoulder';
@@ -981,6 +1110,8 @@ export interface HandKnockFact {
   backT?: number;
   /** Plan 16 (p52): a re-punch's wash (`HandRePunch`), which opens nothing to the man who washed it (`openedBy`); absent, a swipe's knock. */
   wash?: true;
+  /** Plan 16 (p55): a rip's lift (`HandRip`), which opens nothing either; absent, not one. */
+  lift?: true;
   /** Plan 16 (p53, a hand fight with sides): the elbow pole a washed arm's pose had at the wash (owner-local), its carry's elbow turned from it; absent, from the inside lane's (p52's). */
   poleL?: Vec3;
 }
@@ -1004,6 +1135,24 @@ export interface HandIntent {
   rePunches?: number;
   rePunch?: HandRePunchState;
   punchedT?: number;
+  /** Plan 16 (p55, `HandRip`): how many of its rips he has begun (absent none), the rip it is in, and when its last one ended (s; with its body), kept from then. */
+  rips?: number;
+  rip?: HandRipState;
+  rippedT?: number;
+}
+
+/**
+ * Plan 16 (p55): a rip under way (`HandIntent.rip`): its request (`n`), its stage (the load, the drive, the run past) and
+ * since when (s), where his palm was as the stage began (his level frame from that shoulder, as `HandIntent.fromL`); once
+ * it lifted his man's arm, when (`liftT`) and the point it passed under his arm then (world; the drive goes on through it).
+ */
+export interface HandRipState {
+  n: number;
+  stage: 'load' | 'drive' | 'run';
+  stageT: number;
+  fromL?: Vec3;
+  liftT?: number;
+  passW?: Vec3;
 }
 
 /**
@@ -1056,6 +1205,13 @@ export interface HandStep {
   /** Plan 16 (p52): the re-punch due now for it (its request's index; given only when he may begin it), and, loading, whether the punch's gap is open now. */
   rePunchDue?: { n: number };
   gapOpen?: boolean;
+  /** Plan 16 (p55): the rip due now for it (given only when he may begin it); ripping, the point under his man's arm now (world), and running, whether his man is back in front of him (the run ends); his other hand's rip under way (`ripOn`: a swipe ending then stays home). */
+  ripDue?: { n: number };
+  /** loading, the point under his man's arm within the rip's reach of his shoulder */
+  ripReach?: boolean;
+  passW?: Vec3;
+  ripBack?: boolean;
+  ripOn?: boolean;
 }
 
 /**
@@ -1063,7 +1219,7 @@ export interface HandStep {
  * undefined: none yet) and his punch now: striking while his punch is in its strike, else home. `since` is when it began.
  */
 export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchState | undefined, t: number, H?: HandStep): HandIntent {
-  const keep = { ...(prev?.swipes ? { swipes: prev.swipes } : {}), ...(prev?.knockT !== undefined ? { knockT: prev.knockT } : {}), ...(prev?.swungT !== undefined ? { swungT: prev.swungT } : {}), ...(prev?.rePunches ? { rePunches: prev.rePunches } : {}), ...(prev?.punchedT !== undefined ? { punchedT: prev.punchedT } : {}) };
+  const keep = { ...(prev?.swipes ? { swipes: prev.swipes } : {}), ...(prev?.knockT !== undefined ? { knockT: prev.knockT } : {}), ...(prev?.swungT !== undefined ? { swungT: prev.swungT } : {}), ...(prev?.rePunches ? { rePunches: prev.rePunches } : {}), ...(prev?.punchedT !== undefined ? { punchedT: prev.punchedT } : {}), ...(prev?.rips ? { rips: prev.rips } : {}), ...(prev?.rippedT !== undefined ? { rippedT: prev.rippedT } : {}) };
   const F = H?.fight;
   const was = prev as HandState | undefined;
   // (p50: knocked, by a knock his state has that he has not taken yet, then for the knock's time)
@@ -1075,6 +1231,27 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
   if (F?.refit && prev?.doing === 'refitting' && !was?.on && t - prev.since < F.refit.s - 1e-9) return { doing: 'refitting', since: prev.since, ...keep, ...(prev.fromL ? { fromL: prev.fromL } : {}) };
   // (p52, `rePunch`: the load for its time, then the punch, inside if its gap is open as it begins; on him, at home; not on
   // him by the punch's and the landing's time, back on him from where it is)
+  // (p55, `rip`: the load and the drive for their times, the lift taken as the drive meets his arm; lifted, the run past
+  // until his man is back in front or its time is up; then, or not lifted, back on him from where it is)
+  const RR = F?.rip;
+  if (RR && prev?.doing === 'ripping' && prev.rip) {
+    const w = prev.rip;
+    const back = (): HandIntent => ({ ...(F!.refit ? { doing: 'refitting' as const, ...(F!.refit.path && H?.palmL ? { fromL: H.palmL } : {}) } : { doing: 'home' as const }), since: t, ...keep, ...(F!.body ? { rippedT: t } : {}) });
+    if (w.stage === 'load') {
+      if (t - w.stageT < RR.loadS - 1e-9 || (!H?.ripReach && t - w.stageT < RR.loadS + RR.closeS - 1e-9)) return { doing: 'ripping', since: prev.since, ...keep, rip: w };
+      return { doing: 'ripping', since: prev.since, ...keep, rip: { n: w.n, stage: 'drive', stageT: t, ...(H?.palmL ? { fromL: H.palmL } : {}) } };
+    }
+    if (w.stage === 'drive') {
+      const met = was?.hit !== undefined && was.hit >= w.stageT;
+      const lw = met && w.liftT === undefined ? { ...w, liftT: was!.hit!, ...(H?.passW ? { passW: H.passW } : {}) } : w;
+      if (t - w.stageT < RR.driveS - 1e-9) return { doing: 'ripping', since: prev.since, ...keep, rip: lw };
+      if (lw.liftT === undefined) return back();
+      return { doing: 'ripping', since: prev.since, ...keep, rip: { n: w.n, stage: 'run', stageT: t, liftT: lw.liftT } };
+    }
+    if (!H?.ripBack && t - w.stageT < RR.run.s - 1e-9) return { doing: 'ripping', since: prev.since, ...keep, rip: w };
+    return back();
+  }
+  if (RR && H?.ripDue) return { doing: 'ripping', since: t, ...keep, rips: H.ripDue.n + 1, rip: { n: H.ripDue.n, stage: 'load', stageT: t, ...(H.palmL ? { fromL: H.palmL } : {}) } };
   const RP = F?.rePunch;
   if (RP && prev?.doing === 'repunching' && prev.rePunch) {
     const w = prev.rePunch;
@@ -1102,7 +1279,7 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
     if (t - w.stageT < A.chopS - 1e-9) return { doing: 'swiping', since: prev.since, ...keep, swipe: sw };
     // (p51, `body`: when it ended, for the body's way back)
     const swung = F!.body ? { swungT: t } : {};
-    if (F!.refit?.path) return { doing: 'refitting', since: t, ...keep, ...swung, ...(H?.palmL ? { fromL: H.palmL } : {}) };
+    if (F!.refit?.path && !H?.ripOn) return { doing: 'refitting', since: t, ...keep, ...swung, ...(H?.palmL ? { fromL: H.palmL } : {}) };
     const doing: HandDoing = pu?.phase === 'strike' ? 'striking' : 'home';
     return { doing, since: t, ...keep, ...swung };
   } else if (S && prev?.doing === 'swiping' && prev.swipe) {
@@ -1124,7 +1301,7 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
  * back on him: the opening `me` drives into.
  */
 export function openedBy(me: PlayerId, his: Record<ArmSide, HandState> | undefined, F: BlockHandFight | undefined): boolean {
-  return !!F?.knock?.opens && !!his && SIDES.some((s) => !his[s].on && his[s].knock?.by === me && his[s].knock!.ended && his[s].knock!.backT === undefined && !his[s].knock!.wash);
+  return !!F?.knock?.opens && !!his && SIDES.some((s) => !his[s].on && his[s].knock?.by === me && his[s].knock!.ended && his[s].knock!.backT === undefined && !his[s].knock!.wash && !his[s].knock!.lift);
 }
 
 /**
@@ -1138,7 +1315,7 @@ export function handsLeverage(H: Record<ArmSide, HandState> | undefined, F: Bloc
   for (const s of SIDES) {
     const h = H[s];
     // (p52, `rePunch`: a hand off him to re-punch costs what a hand knocked off him does)
-    if (F.rePunch && h.doing === 'repunching' && !h.on && F.offCut !== undefined) {
+    if (((F.rePunch && h.doing === 'repunching') || (F.rip && h.doing === 'ripping')) && !h.on && F.offCut !== undefined) {
       x *= 1 - F.offCut;
       continue;
     }
@@ -2278,6 +2455,8 @@ export interface BlockDebug {
   reloadFree?: boolean;
   /** Plan 16 (p55) fault, space: a hold's front does not read the pair's facts (`spaceFront`): a rusher off the blocker's centre or past him is in front. */
   spaceFrontless?: boolean;
+  /** Plan 16 (p55) fault, the rip: it lifts his man's arm whatever the pair's facts (square in front too). */
+  ripUngated?: boolean;
 }
 
 /**
@@ -2443,8 +2622,12 @@ export class BlockController implements Controller {
     const free = phase === 'engaged' && (!this.profile.strike || pu?.phase === 'drive') && (prev?.doing ?? 'home') === 'home';
     // (p52, `rePunch`: the re-punch due for it, and loading, whether its punch's gap is open)
     const rp = F.rePunch ? this.rePunchStep(ctx, side, prev, free, dir, mine, his) : {};
-    if (!S) return nextHand(prev, pu, ctx.t, { fight: F, ...(palmL ? { palmL } : {}), ...rp });
-    const mineReq = (R.swipes ?? []).filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
+    // (p55, `rip`: the rip due for it, the point under his man's arm, the run's end)
+    const rr = F.rip ? this.ripStep(ctx, side, prev, free) : {};
+    if (!S) return nextHand(prev, pu, ctx.t, { fight: F, ...(palmL ? { palmL } : {}), ...rp, ...rr });
+    // (p55: a rip's chop, the other hand's swipe at the arm across from it, as a swipe asked at the rip's time)
+    const chops: SwipeRequest[] = F.rip ? (R.rips ?? []).map((r) => ({ atS: r.atS, hand: r.hand === 'right' ? 'left' : 'right' })) : [];
+    const mineReq = [...(R.swipes ?? []), ...chops].filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
     const n = prev?.swipes ?? 0;
     const req = mineReq[n];
     const due = req && free && ctx.t + 1e-9 >= req.atS ? { n, at: req.at ?? (side === 'right' ? 'left' : 'right') } : undefined;
@@ -2458,6 +2641,7 @@ export class BlockController implements Controller {
       fight: F,
       ...(due ? { due } : rePunchDue ? { rePunchDue } : {}),
       ...rpRest,
+      ...rr,
       ...(w && palm && pts && through ? { raiseLeftM: len(sub(pts.above, palm)), throughW: through, rideW: sub(palm, pts.on) } : {}),
       ...(w?.throughW && palm ? { chopLeftM: len(sub(w.throughW, palm)) } : {}),
       ...(palmL ? { palmL } : {}),
@@ -2484,6 +2668,69 @@ export class BlockController implements Controller {
       out.gapOpen = !!way && !!a && punchClearM(way.from, way.pass, way.to, [[a.shoulderWorld, a.elbowWorld]]) >= RP.clearM;
     }
     return out;
+  }
+
+  /**
+   * Plan 16 (p55, `HandRip`): for his hand `side`, the rip due now (`BlockRequest.rips`, the next of this hand's once its
+   * time has come, given while he may begin one: `free`); loading, whether the point under his man's arm is within its
+   * reach of his shoulder; driving, the point under his man's arm on that side now; running
+   * past, whether his man is back in front of him (off his centre by less than `run.backF` of half a man; without the
+   * pair's facts, at once); and whether his other hand is ripping.
+   */
+  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'passW' | 'ripBack' | 'ripOn'> {
+    const RR = this.profile.handFight!.rip!;
+    const reqs = (this.spec.request.rips ?? []).filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
+    const n = prev?.rips ?? 0;
+    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'passW' | 'ripBack' | 'ripOn'> = {};
+    if (reqs[n] && free && ctx.t + 1e-9 >= reqs[n].atS) out.ripDue = { n };
+    if (prev?.doing === 'ripping' && prev.rip?.stage === 'load') {
+      const p = this.ripPassW(ctx, side);
+      const o = ctx.observed.arms[ctx.self]?.[side];
+      if (p && o && len(sub(p, o.shoulderWorld)) <= RR.reachM) out.ripReach = true;
+    }
+    if (prev?.doing === 'ripping' && prev.rip?.stage === 'drive') {
+      const p = this.ripPassW(ctx, side);
+      if (p) out.passW = p;
+    }
+    if (prev?.doing === 'ripping' && prev.rip?.stage === 'run') {
+      const mine = ctx.observed.block?.[ctx.self];
+      const sp = mine?.target === this.spec.request.target ? mine.space : undefined;
+      const SP = this.profile.space;
+      out.ripBack = !sp || !SP || Math.abs(sp.offM) < RR.run.backF * SP.halfManM;
+    }
+    if (ctx.observed.block?.[ctx.self]?.hands?.[side === 'right' ? 'left' : 'right']?.doing === 'ripping') out.ripOn = true;
+    return out;
+  }
+
+  /** Plan 16 (p55, `HandRip`): the point his rip on hand `side` passes under his man's upper arm on that side, as observed (world). Null: unobserved. */
+  private ripPassW(ctx: ControllerContext, side: ArmSide): Vec3 | null {
+    const a = ctx.observed.arms[this.spec.request.target]?.[side];
+    const his = ctx.observed.bodies[this.spec.request.target];
+    return a && his ? ripPass(this.profile.handFight!.rip!, a.shoulderWorld, a.elbowWorld, his.position) : null;
+  }
+
+  /**
+   * Plan 16 (p55, `HandRip`): where the ripping hand is asked to be now: loading, along an eased curve from where it began
+   * to the load point by his hip; driving, along an eased curve from where it began through the point under his man's
+   * upper arm (held once it lifted it) to the follow-through's end. Null: unobserved, or running past (at the ready).
+   */
+  private ripTarget(ctx: ControllerContext, side: ArmSide, w: HandRipState): Vec3 | null {
+    const RR = this.profile.handFight!.rip!;
+    const L = this.levelAt(ctx, side);
+    if (!L || w.stage === 'run') return null;
+    const from = w.fromL ? levelWorld(L, w.fromL) : undefined;
+    const W = ripLoad(L, RR);
+    if (w.stage === 'load') {
+      const F0 = from ?? W;
+      return curveAt(F0, scale(add(F0, W), 0.5), W, easeMinJerk((ctx.t - w.stageT) / RR.loadS));
+    }
+    const F0 = from ?? W;
+    const a = ctx.observed.arms[this.spec.request.target]?.[side];
+    const his = ctx.observed.bodies[this.spec.request.target];
+    const pass = w.passW ?? this.ripPassW(ctx, side);
+    if (!a || !his || !pass) return null;
+    const T = ripThrough(RR, a.shoulderWorld, his.position);
+    return curveAt(F0, curveThrough(F0, pass, T), T, easeMinJerk((ctx.t - w.stageT) / RR.driveS));
   }
 
   /**
@@ -2636,7 +2883,8 @@ export class BlockController implements Controller {
     if (role === 'blocker' && sp?.pastT !== undefined) return this.spaceStill(me, myBody, effort);
     const phase: BlockPhase = ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].phase : 'approach';
     // (p55: the rusher past him or free runs to the point and stops there)
-    if (role === 'rusher' && (phase === 'lost' || sp?.pastT !== undefined)) return this.toPoint(SP!, R.point!, me, myBody);
+    // (p55, `rip`: not while he rips, turning the corner with his hands off the blocker)
+    if (role === 'rusher' && ((phase === 'lost' && !SIDES.some((s) => ctx.observed.block?.[ctx.self]?.hands?.[s]?.doing === 'ripping')) || sp?.pastT !== undefined)) return this.toPoint(SP!, R.point!, me, myBody);
     this.lastFacing = dir;
     const hisBody = ctx.bodies[R.target];
     const gap = dist - frontOf(myBody, me.rotation, dir) - frontOf(hisBody, him.rotation, scale(dir, -1));
@@ -2770,10 +3018,29 @@ export class BlockController implements Controller {
     // (p50, `handFight`: what each hand is doing, for his engaged state; a swipe or a knocked hand takes its arm)
     const handIntents = HF ? { left: this.handNow(ctx, 'left', wasHands?.left, pu, phase, dir, me.position, him.position), right: this.handNow(ctx, 'right', wasHands?.right, pu, phase, dir, me.position, him.position) } : undefined;
     const arms: Partial<Record<ArmSide, ArmIntent>> = {};
+    // (p55, `rip`: a rip under way, the rusher turning the corner: along the blocker's line to the point, out at the edge)
+    const ripOn = !!HF?.rip && SIDES.some((side) => handIntents?.[side].doing === 'ripping');
+    const ripRun = ripOn && role === 'rusher' && !!sp;
     for (const side of SIDES) {
       const out = sideSignX(myBody, side);
       const o = obs?.[side];
       const hi = handIntents?.[side];
+      // (p55, the rip: loading and driving along its curves, the elbow down; running past, and his other hand at home
+      // while it rips, at the ready)
+      if (hi?.doing === 'ripping' && HF?.rip && hi.rip && hi.rip.stage !== 'run') {
+        const RR = HF.rip;
+        this.punchedAt[side] = null;
+        this.wasOn[side] = false;
+        const pole = hi.rip.stage === 'load' ? RR.load.pole : RR.drivePole;
+        arms[side] = { action: 'reach', targetWorld: this.ripTarget(ctx, side, hi.rip) ?? o?.palmContactWorld ?? me.position, poleLocal: v3(out * pole.x, pole.y, pole.z), speedMps: RR.mps, twistRadPs: RR.twistRadPs };
+        continue;
+      }
+      if (ripOn && (hi?.doing === 'ripping' || hi?.doing === 'home' || hi?.doing === 'striking')) {
+        this.punchedAt[side] = null;
+        this.wasOn[side] = false;
+        arms[side] = this.readyArms(me, myBody)[side];
+        continue;
+      }
       if (hi?.doing === 'repunching' && HF?.rePunch && hi.rePunch) {
         // (p52, the re-punch: loading, off him and drawn back low, the elbow tight; punching, a push along its way onto its
         // aim, the block's own hands counting its punch from the punch)
@@ -2822,8 +3089,8 @@ export class BlockController implements Controller {
         const wk = hi.doing === 'knocked' ? wasHands?.[side]?.knock : undefined;
         const p0 = wk?.poleL ? v3(out * wk.poleL.x, wk.poleL.y, wk.poleL.z) : P.lanes?.inside.pole;
         const p1 = aimOf(side).pole;
-        const wu = wk?.wash && HF?.knock ? easeMinJerk((ctx.t - wk.t) / HF.knock.s) : 0;
-        const wp = wk?.wash && p0 && p1 ? add(scale(p0, 1 - wu), scale(p1, wu)) : undefined;
+        const wu = (wk?.wash || wk?.lift) && HF?.knock ? easeMinJerk((ctx.t - wk.t) / HF.knock.s) : 0;
+        const wp = (wk?.wash || wk?.lift) && p0 && p1 ? add(scale(p0, 1 - wu), scale(p1, wu)) : undefined;
         arms[side] = { action: 'reach', targetWorld: this.handTarget(ctx, side, hi, wasHands?.[side], dir, me.position, him.position) ?? o?.palmContactWorld ?? me.position, ...(mps !== undefined ? { speedMps: mps } : {}), ...(arc ? { twistRadPs: arc.twistRadPs } : {}), ...(wp ? { poleLocal: v3(out * wp.x, wp.y, wp.z) } : {}) };
         continue;
       }
@@ -2892,13 +3159,16 @@ export class BlockController implements Controller {
     const hinged = HF?.knock && SIDES.some((side) => handIntents?.[side].doing === 'knocked' && wasHands?.[side]?.knock?.ended) ? S.hingeDeg + HF.knock.dropDeg : S.hingeDeg;
     // (p51, `body`: his trunk turned, hinged and leaned with his hands)
     const HB = HF?.body && handIntents ? handsBody(HF, handIntents, wasHands, ctx.t) : null;
-    const leftOf = v3(dir.z, 0, -dir.x);
-    const facing = HB ? add(scale(dir, Math.cos(rad(HB.turnDeg))), scale(leftOf, Math.sin(rad(HB.turnDeg)))) : dir;
-    const leanV = HB ? add(scale(dir, rad(S.leanDeg)), scale(leftOf, -rad(HB.rollDeg))) : null;
+    // (p55, the run past: facing the point)
+    const fd = ripRun ? norm(horiz(sub(R.point!, me.position)), dir) : dir;
+    const leftOf = v3(fd.z, 0, -fd.x);
+    const facing = HB ? add(scale(fd, Math.cos(rad(HB.turnDeg))), scale(leftOf, Math.sin(rad(HB.turnDeg)))) : fd;
+    const leanV = HB ? add(scale(fd, rad(S.leanDeg)), scale(leftOf, -rad(HB.rollDeg))) : null;
+    const runV = ripRun ? ripRunVelocity(HF!.rip!.run, SP!, me.position, him.position, R.point!, sp!.side) : null;
     return {
-      locomotion: { desiredVelocityWorld: vel, desiredFacingWorld: facing, effort, yawEffort: 1, stance },
+      locomotion: { desiredVelocityWorld: runV ?? vel, desiredFacingWorld: facing, effort: runV ? 1 : effort, yawEffort: 1, stance },
       arms,
-      posture: { leanDirWorld: leanV ? norm(leanV, dir) : dir, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
+      posture: { leanDirWorld: leanV ? norm(leanV, fd) : fd, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
       block: { request: { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm } } : {}) },
       debug: { phase: `block:${phase}`, gap, along, hands, ...(K ? { punch: pu?.phase ?? null, reachM } : {}), ...(fire ? { fire: true } : {}), ...(P.lanes ? { lane: lane ?? null } : {}), ...(U ? { under: uw } : {}) },
     };

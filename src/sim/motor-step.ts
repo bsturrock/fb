@@ -7,7 +7,7 @@ import { availableBalanceTorque, combineSupportTorque, computeBalanceTorque, des
 import { add, v3, vc, len, cross, norm, qFromAxisAngle, qRot, upOf, dot, clamp, forwardOf, scale, sub, UP, levelForwardOf, qFromUnitVectors } from './vec';
 import type { Simulation, AppliedRecord } from './simulation';
 import { bracePosture } from './brace';
-import { blockSide, handsLeverage, lanesLeverage, openedBy, sidedLeverage } from './controllers/block';
+import { blockSide, handsLeverage, lanesLeverage, openedBy, ripRunning, sidedLeverage } from './controllers/block';
 import { shoulderLocal } from './profiles';
 import { hingeBalanceTorque, hipTorque } from './hinge';
 import { advanceContest, advanceGive, baseCeiling, baseMoments, contestCapacity, contestFeet, contestForce, copBounds, hitPair, limitToBase, nextBeaten, SOLE_TOUCH_M, soleContacts, type BaseMoments } from './block-base';
@@ -244,7 +244,8 @@ function contestDrive(host: MotorHost, pl: MotorHost['players'][number], drive: 
   const him = host.players.find((o) => o.id === blk.target);
   const dt = host.physics.dt;
   // (p55, space: the rusher past the blocker, neither contests: the rusher runs for the point, the beaten blocker holds)
-  if (blk.phase !== 'engaged' || blk.space?.pastT !== undefined || !supported || !pl.sus?.active || !pl.feet || !him || him.rag) {
+  // (p55, the rip: lifted, the rusher running past, neither contests either)
+  if (blk.phase !== 'engaged' || blk.space?.pastT !== undefined || ripRunning(blk.hands) || ripRunning(him?.block?.hands) || !supported || !pl.sus?.active || !pl.feet || !him || him.rag) {
     st.level *= Math.exp(-dt / K.stood.releaseS);
     // (p46, `beaten`: released with it)
     if (K.beaten && st.beaten !== undefined) st.beaten = nextBeaten(st.beaten, st.level, 0, false, dt, K.stood.releaseS);
