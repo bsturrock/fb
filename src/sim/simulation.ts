@@ -43,7 +43,7 @@ import type { AuditPrev, TransitionDelta } from './transition-audit';
 import { observeRules } from './rule-wiring';
 import { applySupport, prepDropM, supportTargets, updateProbes } from './support-runtime';
 import { advanceHinge, legOmega, legRotation, type HingeState } from './hinge';
-import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, spaceFacts, spaceFront, squareInFront, type BlockRequest, type HandRip, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
+import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, ripFree, spaceFacts, spaceFront, squareInFront, type BlockRequest, type HandRip, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
 import { bornHeld, convertPlayers, releaseBornPairs, separateBornPairs, takedownHold } from './conversion';
 import { observeContacts } from './contact-observation';
 import type { Part } from './free-ground';
@@ -1627,7 +1627,9 @@ export class Simulation {
   private retained(pl: PlayerRuntime): boolean {
     // (p41: his fire-out, `PunchState.fire`: the block's footwork from the snap)
     if (pl.block?.punch?.fire && pl.block.punch.phase !== 'drive' && !this.opts.debug?.block?.fireFree) return true;
-    if (!this.opts.debug?.block?.feetIgnore) for (const o of this.players) if (o.block?.phase === 'engaged' && (o === pl || o.block.target === pl.id)) return true;
+    // (p57, `HandRip.free`: not his own engaged state, nor his man's on him, while he rips)
+    const ripping = ripFree(pl.block?.hands, pl.intent.block?.profile.handFight);
+    if (!this.opts.debug?.block?.feetIgnore && !ripping) for (const o of this.players) if (o.block?.phase === 'engaged' && (o === pl || o.block.target === pl.id)) return true;
     if (!this.arms) return false;
     for (const g of this.arms.grips.values()) if (g.ownerId === pl.id || g.targetId === pl.id) return true;
     for (const o of this.players)
