@@ -2,8 +2,42 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-28, after p54)
+## Now (2026-11-28, after p55)
 
+- **p55 (`3237858`..`0143402`): space, and the rip (plan item 7 step c1, c2).** Built unseen by the user, with
+  his go; his lab look is owed. Sixteen `BL` scenes now.
+  - *The point* (`3237858`, flag off): a block request may carry a ground point. The rusher drives at the point
+    (with a pull toward the edge he is working), not at the blocker's centre; the blocker slides to stay on the
+    line from the rusher to the point, facing him. Pair facts against the blocker-to-point line: how far the rusher
+    is off the blocker's centre (half a man is 23 cm) and whether he is past. A hold reads them (off the centre
+    or past: given up, else `holding`). A rusher who is past runs to the point and stops; the summary records
+    the rep's result. Tests `tests/block-space.test.ts`.
+  - *`BL-F14-edgeRush`* (`d78c817`): no hand moves. The rusher works the blocker's outside edge; the blocker
+    slides with him at about 1 m/s; the rusher is never more than 6 cm off his centre and never past.
+  - *The rip* (`fb266cb`, `64447b1`, flag off: `HANDS_V8`, `BlockRequest.rips`): thrown only from half a man
+    outside. The outside hand chops the blocker's near arm (the swipe), the near shoulder dips, the inside hand
+    drops by the hip, he turns the corner, and the arm drives up under the blocker's arm and lifts it, following
+    through over the outside of his shoulder. The load is held up to 0.6 s while he closes (from arm's length
+    the hand fell 6 cm short). If the blocker is square again when the load ends the rip is dropped undriven.
+    A blocker may read the rip and slide harder (`slide.recoverMps`, opt-in). Tests `tests/block-rip.test.ts`.
+  - *`BL-F15-rip`* (`05f2810`): the blocker's slide is late (0.4 m/s); the rusher is 0.47 m outside by 4.5 s,
+    chops at 4.6 s (contact 4.83), drives under at 5.23, lifts at 5.39 s, is past at 6.18 s and stops 5 cm from
+    the point at 8.05 s. `holding` 0. The beaten blocker stands where he is (step d).
+  - *`BL-F16-ripStopped`*: the same set, but the blocker slides at up to 2 m/s once the rip starts and is square
+    again by 5.25 s; the rip is dropped at 5.36 s, his chopped hand goes back on, and the rusher is still in
+    front at 8 s, 0.84 m short of past.
+  - In all three: nobody falls, no snap, both orders agree to 0.01 s, planted feet slip at most 1 cm, feet never
+    nearer than 10 cm, the rip arm never in the blocker's trunk or head.
+  - Defects, worst first: the beaten blocker does nothing (step d); if the blocker comes square during the rip's
+    0.24 s drive it runs on without lifting and could cross his other arm (no scene reaches it); `-F16`: the
+    rusher's chop hand stays off for about 2.6 s after the dropped rip and the blocker's hands come on one at a
+    time; the blocker's palm up to 8 cm into the rusher's arm at 6.2-6.4 s (`-F16`), 3.8 cm as he runs past
+    (`-F15`); with the late slide the blocker takes the outside lane where `-F14` has him inside.
+  - *Test pacing* (`0143402`): a test that steps a simulation in a loop must `await pace()` (`tests/runs.ts`)
+    each tick. Without it `block-rip.test.ts` held its worker 92 s, vitest's 60 s worker timeout fired and the
+    runner exited 1 with every test passing, which looks like the false timeouts of outside load but repeats on
+    a quiet machine. About 20 older `block-*.test.ts` files have the same unpaced loops (35 s or less today).
+  - Not built: the swim (c3). Reference film arrived the same day: see "Film" under Working practice.
 - **p54 (`6822ed5`, `6b3f4cd`): the outside man's palms on the inside man's upper arms** (`LANES_ARM`,
   `outsideOnArm` in `NEWER_SET`) in `-F1`, `-F2`, `-F5` to `-F12`, in place of the shoulder tops beside his neck:
   5-15 cm clear of helmet, facemask and neck in profile, never under 5 cm. The hands carry almost no force there
@@ -13,7 +47,7 @@ Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `m
   2. Numbers per scene are in the two commit messages. 720 tests; check `.scratch/p54/b-flip` (compare against
   `a-flag` PASS: only those ten BL summaries changed). Not yet seen by the user.
 
-The bullets below are as of p53 (2026-11-24) except where p54 is named.
+The bullets below are as of p53 (2026-11-24) except where p54 or p55 is named.
 
 
 - **What a block is.** Thirteen `BL` scenes. A man sets (two-point, three-point offense or defense, or runs in),
@@ -29,21 +63,24 @@ The bullets below are as of p53 (2026-11-24) except where p54 is named.
 - **What runs where.** `NEWER_SET` (`fixtures/blocking.ts`) on `-F1`, `-F2`, `-F5` to `-F13`; `-F3`/`-F4` (mismatch)
   on the older set, their flip parked (p49). The hand fight `HANDS_V5` only in `-F12`, `HANDS_V7` (the re-punch with
   sides: holds, strikes) only in `-F13`; `HANDS_V6` (p52's symmetric re-punch) is flag-only, read by one test.
-- **Baseline:** main checkout `.scratch/p54/b-flip`, 720 tests. All non-BL fixtures byte-identical to before
+- **Baseline:** main checkout `.scratch/p55/c2c-final`, 735 tests. All non-BL fixtures byte-identical to before
   the plan.
-- **Waiting on the user:** his look at the p53 sides in `-F13` (links below). Open questions with him: what a
-  beaten inside man's hands do when held off past his reach (`-F11`); whether a truly overpowered man in a mismatch
-  should end in a fall (`-F3`/`-F4`).
-- **Next, in order** (plan item 7): hands that come off past reach and never return (`-F11`, and `-F12` above
-  rusher effort 0.55; the hold does not fix it, p53); the outside palm off the facemask, by the inside man's elbows
-  in (p52 found the outside aim alone cannot do it); c, rip and swim around a shoulder (the first of the angles;
-  where the hold's front rule and `holding` first matter); d, the beaten blocker's recovery and the final loss (with
-  it a re-punch can turn the drive back, not only stop it). After that the mismatch's time structure (p49 parked)
-  and the offense three-point's knees (ankle roll).
+- **Waiting on the user:** his look at p54 (hands off the facemask) and p55 (the edge rush and the rip), links
+  below. Open questions with him: what a beaten inside man's hands do when held off past his reach (`-F11`);
+  whether a truly overpowered man in a mismatch should end in a fall (`-F3`/`-F4`).
+- **Next, in order** (plan item 7): polish the rip and the slide against the film; d, the beaten blocker's
+  recovery and the final loss (with it a re-punch can turn the drive back, not only stop it); c3, the swim;
+  `-F13`'s fall on the arm aim (defect 2); hands that come off past reach and never return (`-F11`, and `-F12`
+  above rusher effort 0.55). After that the mismatch's time structure (p49 parked) and the offense three-point's
+  knees (ankle roll).
 - **Working practice.** One builder at a time, in the worktree `/Users/brandon/.claude-wt/football-sim-7-ladder`;
   check results in the main checkout's `.scratch/pNN/`; the lab on port 5180 runs from the worktree and picks up
   commits on reload. Research for item 7: main checkout `.scratch/research/` (film frames are private reference,
   never commit). Full checks take about 7 min under the machine's usual outside load.
+- **Film.** 46 pass-rush clips cut by the user (2026-11-28; rip 15, swim 8, bull 6, spin 3, speed 3, club 2 and
+  others; all rusher wins): `~/Downloads/pass rush references/` with `index.txt`. He wants every aspect read: the
+  marked rusher and his blocker, the rest of the line in pass protection, how plays develop, tackles. Notes go to
+  main checkout `.scratch/research/film/passrush/` (never commit film or frames).
 
 The numbered entries below are the history of each step, oldest first; the latest (p46-p53) are at the end of 6.
 
@@ -558,6 +595,11 @@ The numbered entries below are the history of each step, oldest first; the lates
 Lab (`cam=front` is the profile view of two men facing each other; `cam=side` shows a back; `&order=rev` runs the
 players in reversed order):
 
+- `?fixture=BL-F15-rip&cam=front&speed=0.25&t=4.5` p55, the rip: the chop (4.6-4.9), under and lift (5.2-5.4;
+  `cam=side&t=5.3`), past him (6.2), at the point (8.0)
+- `?fixture=BL-F16-ripStopped&cam=front&speed=0.25&t=4.9` the blocker slides back in front (5.0-5.4), the rip
+  dropped; `cam=side&t=6.3` defect: hands slow to come back on
+- `?fixture=BL-F14-edgeRush&cam=front&speed=0.25&t=4.3` the edge rush mirrored (`cam=side&t=5.0`, `t=6.5`)
 - `?fixture=BL-F10-twoPointVsThree&cam=front&speed=0.25&t=5.5` p54: the outside palms on his upper arms, clear of
   the facemask (`BL-F12-passRush&t=7.5` the end of a rep; `BL-F1-even&t=3` a standing scene)
 - `?fixture=BL-F13-rePunch&cam=front&speed=0.25&t=4.9` (B on the left) B attacks: load (5.1), through A's left
@@ -763,8 +805,8 @@ the L2 traces.
 - Probes and stills (worktree): `.scratch/p29/` (before), `.scratch/p30/` (palm push in the probe scenes),
   `.scratch/p31/` (BL), `.scratch/p32/` (the base; `stills/`, and `lab/vite.probe.config.ts` for the harder-push and
   feet-together scenes). Unregistered scenes can be viewed with `.scratch/p29/vite.probe.config.ts` and `stills.mjs`.
-- Full checks p34-p54 (main checkout): `.scratch/pNN/`, each step's dirs named in its entry above; latest baseline
-  `.scratch/p54/b-flip`. Parked patches: `.scratch/p36/parked/`, `p40/parked/`, `p48/parked/d-knee-out/`
+- Full checks p34-p55 (main checkout): `.scratch/pNN/`, each step's dirs named in its entry above; latest baseline
+  `.scratch/p55/c2c-final` (p55 steps: `c1a`, `c1b-2`, `c2a`, `c2b1`, `c2c-runner`; stills `p55/stills/`). Parked patches: `.scratch/p36/parked/`, `p40/parked/`, `p48/parked/d-knee-out/`
   (superseded by p49's toe-out), `p49/parked/c-mismatch/`, `p52/parked/part1/` (evidence only).
 - Main checkout `.scratch` was 219 MB after pruning plan 15's check results; prune p33-p45 check dirs once p50 is
   accepted (keep the latest baseline and parked patches).

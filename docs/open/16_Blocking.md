@@ -203,6 +203,9 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
      re-fits inside and slides in front again. Scenes: `BL-F15-rip` (the blocker's slide is late; the rusher
      clears and reaches the point; `holding` near 0) and `BL-F16-ripStopped` (the blocker mirrors, re-fits, the
      rusher is still in front at the end).
+     **c1 and c2 built, p55** (the handoff's Now section). As built: the rusher's sideways drive is his drive
+     at the point plus a pull toward the edge; the rip is the inside arm, the chop the outside hand; the blocker
+     who stops it reads the rip and slides harder (no one slide setting gave both scenes).
    - *c3, the swim,* the same over the shoulder after a chop that drops the near arm; costs the rusher his
      low position while his arm is up.
    - Not in c: what a beaten blocker does about it (turn and ride, step d); choosing a move from the blocker's
