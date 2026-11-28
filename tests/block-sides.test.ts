@@ -88,12 +88,13 @@ describe('plan 16 (p53), the hands have a side', () => {
     expect(sidedLeverage('defense', his({}, {}), L)).not.toBeCloseTo(lanesLeverage(mine, L), 3);
   });
 
-  // BL-F13's first exchange: B re-punches his right at 5.0 s; A re-punches his right at 5.7 and his left at 6.3
+  // BL-F13's first exchange: B re-punches his right at 5.0 s; A re-punches his right at 5.7 and his left at 6.3 (as p53
+  // built it: the outside palms on the shoulder tops, the clause as he is; BL-F13 is on his arms since p56)
   const s13 = BL_SCENES.find((x) => x.id === 'BL-F13-rePunch')!;
   const DT = 1 / 60;
   // (`still`: nobody re-punches)
   const scene = (H: BlockHandFight, still = false): FixtureDef =>
-    blockScene({ ...s13, id: still ? 'BL-T-sidesStill' : 'BL-T-sides', durationS: 7.1, handFight: H, ...(still ? { A: { ...s13.A, rePunches: [] }, B: { ...s13.B, rePunches: [] } } : {}) }, FIX('L3-F6-hold'));
+    blockScene({ ...s13, id: still ? 'BL-T-sidesStill' : 'BL-T-sides', durationS: 7.1, outsideOnArm: false, overSet: false, handFight: H, ...(still ? { A: { ...s13.A, rePunches: [] }, B: { ...s13.B, rePunches: [] } } : {}) }, FIX('L3-F6-hold'));
   const caps = new Map<string, StateCapture>();
   async function captured(at: number, still: boolean): Promise<StateCapture> {
     const c = caps.get(`${at}:${still}`);

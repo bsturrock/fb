@@ -345,8 +345,9 @@ export const NEWER_SET = {
  * their aim (`palmSlide`), from p48 the lane called only once a strike is thrown (`laneOnStrike`), from p49 the folded arms against
  * his man a frame (`frame`), the hit held only while the palms push (`heldByPush`) and the strike from the load's gap
  * (`strikeAtLoadGap`) and, set, their plants toed out (`toeOut`): `NEWER_SET` but the toe-out, from p49 on BL-F1-even, BL-F2-walkIn, BL-F5-offCentre (so BL-F6), BL-F7-hard and BL-F8-hardNoHinge too; from p54 the outside
- * palms on the outside of the inside man's upper arms (`outsideOnArm`) but in BL-F13 (on the tops: on his arms the
- * rusher's first re-punch overpowers the blocker, who falls at 5.7 s, and the scene's later exchanges are lost); from p44
+ * palms on the outside of the inside man's upper arms (`outsideOnArm`), in BL-F13 from p56 (until then on the tops: on
+ * his arms the rusher's first re-punch overpowered the blocker, who fell at 5.7 s), there with the overpowered clause
+ * read against what each man would push and hold with set (`overSet`); from p44
  * every scene with the upper arm in the arms' self-clearance and a held push kept over his own body (`upperArm`); p42 on BLOCK_STRIKE_V4, the hit
  * taken by the hands; before p42 on BLOCK_STRIKE_V3 and CONTEST_V1). Before p39 on the tall lean-in LEAN_IN_V1, before p38 on the athletic stance ATHLETIC_V2 with flat feet, before p37 on BASE_V2 (`based`) with no athletic stance.
  */
@@ -401,7 +402,7 @@ export const BL_SCENES: BlockSceneOpts[] = [
   },
   {
     id: 'BL-F13-rePunch',
-    title: "Re-punch with sides: the pass-rush set (A in the two-point set holds at effort 0.5, B in the three-point defense rushes at 0.6, 2 m apart, the snap at 3.3 s; 10 s), A's hands inside on B's chest holding him; B (defense) re-punches his right at 5.0 s through A's left arm onto his chest, breaking that hold, and the strike stands A up, breaks his other hold and drives him back; A (offense) re-punches his right at 5.7 s and his left at 6.3 s inside B's arms onto his chest, both holds back, and B stops; again, B's left at 7.2 s, A's left at 7.9 s and right at 8.5 s (p53)",
+    title: "Re-punch with sides: the pass-rush set (A in the two-point set holds at effort 0.5, B in the three-point defense rushes at 0.6, 2 m apart, the snap at 3.3 s; 10 s), A's hands inside on B's chest holding him; B (defense) re-punches his right at 5.0 s through A's left arm onto his chest, breaking that hold, and the strike stands A up, breaks his other hold and drives him back; A (offense) re-punches his right at 5.7 s and his left at 6.3 s inside B's arms onto his chest, both holds back, and B stops; again, B's left at 7.2 s, A's left at 7.9 s and right at 8.5 s (p53; p56 the outside palms on his arms)",
     A: { ...setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3), rePunches: [{ atS: 5.7, hand: 'right' }, { atS: 6.3, hand: 'left' }, { atS: 7.9, hand: 'left' }, { atS: 8.5, hand: 'right' }] },
     B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rePunches: [{ atS: 5.0, hand: 'right' }, { atS: 7.2, hand: 'left' }] },
     sepM: 2,
@@ -409,8 +410,9 @@ export const BL_SCENES: BlockSceneOpts[] = [
     ...NEWER_SET,
     toeOut: true,
     handFight: HANDS_V7,
-    // (p54: on the tops of his shoulders; on his arms the blocker falls at 5.7 s, overpowered after the rusher's strike)
-    outsideOnArm: false,
+    // (p56: the overpowered clause against what he would push and hold with set: on his arms, read as he is, the blocker
+    // fell at 5.7 s, the strike's knock-back standing him up being enough; p54-p55 on the tops of his shoulders)
+    overSet: true,
   },
   {
     id: 'BL-F14-edgeRush',

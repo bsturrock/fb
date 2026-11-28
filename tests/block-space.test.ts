@@ -89,10 +89,11 @@ describe('plan 16 (p55), space: a point to rush for and to protect', () => {
   });
 
   // the edge rush: BL-F13-rePunch's pass-rush set without its re-punches (A two-point offense holds at 0.5, his hands
-  // inside on HANDS_V7; B three-point defense drives at 0.6), B 0.35 m to A's outside, the point 6.4 m behind A
+  // inside on HANDS_V7; B three-point defense drives at 0.6), B 0.35 m to A's outside, the point 6.4 m behind A (as p55 built
+  // it: the outside palms on the shoulder tops, the clause as he is; BL-F13 is on his arms since p56)
   const s13 = BL_SCENES.find((x) => x.id === 'BL-F13-rePunch')!;
   const edge = (space: BlockSpace | null, rusher: BlockSpace | null = space, durationS = 8): FixtureDef => {
-    const d = blockScene({ ...s13, id: 'BL-T-edge', durationS, offsetX: 0.35, A: { ...s13.A, rePunches: undefined }, B: { ...s13.B, rePunches: undefined }, ...(space ? { point: { x: 0, behindM: 6.4, space } } : {}) }, FIX('L3-F6-hold'));
+    const d = blockScene({ ...s13, id: 'BL-T-edge', durationS, outsideOnArm: false, overSet: false, offsetX: 0.35, A: { ...s13.A, rePunches: undefined }, B: { ...s13.B, rePunches: undefined }, ...(space ? { point: { x: 0, behindM: 6.4, space } } : {}) }, FIX('L3-F6-hold'));
     if (space && !rusher) {
       // (the rusher man-locked: his profile without space, his point ignored)
       const c = d.players[1].controller as { profile: { id: string; space?: BlockSpace } };
