@@ -20,6 +20,7 @@ import { dot, len, qRot, sub, v3, vc } from '../src/sim/vec';
 import { captureState, resumeState, type StateCapture } from './state';
 import { SLIDE_M } from './l3-pass';
 import { FIX } from './helpers';
+import { pace } from './runs';
 
 const S = SPACE_V1;
 const NO_SLIDE: BlockSpace = { ...S, id: 'space-no-slide', slide: { gainPerS: 0, maxMps: 0 } };
@@ -106,7 +107,10 @@ describe('plan 16 (p55), space: a point to rush for and to protect', () => {
     const k = `${at}${plain ? ' plain' : ''}`;
     if (!caps.has(k)) {
       const sim = await Simulation.create(edge(plain ? null : S));
-      while (sim.t < at - 1e-9) sim.stepTick();
+      while (sim.t < at - 1e-9) {
+        sim.stepTick();
+        await pace();
+      }
       caps.set(k, captureState(sim));
       sim.dispose();
     }
@@ -144,6 +148,7 @@ describe('plan 16 (p55), space: a point to rush for and to protect', () => {
     const lx = sideSignX(def.players[0].body, 'left');
     while (!s.done && s.t < endS - 1e-9) {
       s.stepTick();
+      await pace();
       const sp = P.A.block?.space;
       if (onT === null && P.A.block?.phase === 'engaged') onT = s.t;
       if (sp && onT !== null && s.t > onT + 0.3 && sp.pastT === undefined) o.maxOffM = Math.max(o.maxOffM, Math.abs(sp.offM));

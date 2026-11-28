@@ -18,6 +18,7 @@ import { v3 } from '../src/sim/vec';
 import { captureState, resumeState, type StateCapture } from './state';
 import { depth, drawnShapes, VIS_M } from './visible';
 import { FIX } from './helpers';
+import { pace } from './runs';
 
 const F = HANDS_V8;
 const RR = F.rip!;
@@ -128,7 +129,10 @@ describe('plan 16 (p55), the rip', () => {
     const k = `${slide.id}@${at}`;
     if (!caps.has(k)) {
       const sim = await Simulation.create(scene(slide));
-      while (sim.t < at - 1e-9) sim.stepTick();
+      while (sim.t < at - 1e-9) {
+        sim.stepTick();
+        await pace();
+      }
       caps.set(k, captureState(sim));
       sim.dispose();
     }
@@ -162,6 +166,7 @@ describe('plan 16 (p55), the rip', () => {
     const R = def.ragdoll!;
     while (!s.done && s.t < endS - 1e-9) {
       s.stepTick();
+      await pace();
       for (; ev < s.events.length; ev++) {
         const e = s.events[ev];
         const d = e.data as Record<string, unknown>;
@@ -279,6 +284,7 @@ describe('plan 16 (p55), the rip', () => {
       let ev = 0;
       while (!sim.done) {
         sim.stepTick();
+        await pace();
         for (; ev < sim.events.length; ev++) if (sim.events[ev].type === 'handRipLift' && Number.isNaN(lift)) lift = sim.events[ev].t;
         const sp = sim.players.find((p) => p.id === 'A')!.block?.space;
         if (sp?.pastT !== undefined && Number.isNaN(past)) past = sp.pastT;
