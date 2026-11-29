@@ -238,9 +238,11 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    - For the line and the play, later: help arrives 0.5-1.0 s after a man is beaten; double teams, chips and
      twists are common; the quarterback is 5-7 yd deep and steps up or aside; a sack is 0.4-0.6 s from first
      hand to stopped and 0.8-1.0 s to the ground, usually a wrap from behind or the side.
-   Order from here: (1) the rip scenes at the film's pace (contact, chop, rip arm, run-off speed; the dip and
-   turn; the slide's step length and cadence); (2) step d as the turn, ride and trail; (3) the swim as filmed;
-   (4) the bull as the losing mismatch.
+   Order from here: (1) done, p57: the rip scenes at the film's pace; (2) done in part, p57: the beaten blocker
+   turns, rides for 0.3 s and trails (left: his fold at the waist, a longer ride, a rusher who passes under the
+   arm, not beside it; the slide's cadence is the shared stepping model's); (3) the swim as filmed; (4) the bull
+   as the losing mismatch. Still missing from film: any rep the blocker wins (asked of the user 2026-11-28,
+   with feet-visible drill film, the full line from a fixed high camera, run blocking, and sacks to the ground).
 
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out

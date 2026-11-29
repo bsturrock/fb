@@ -2,7 +2,45 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-28, after p56)
+## Now (2026-11-28, after p57)
+
+- **p57 (`ba99b58`, `017f92c`, `a70246a`, `e927563`): the rip at the film's pace, and the beaten blocker
+  rides.** Built from the film (plan item 7, "What the film changes"); not yet seen by the user.
+  - *The pace* (`ba99b58` flag off; `HANDS_V9`, `SPACE_V2`; tests `tests/block-pace.test.ts`): the rip's chop
+    is its own quick club (`HandRip.chop`); from the throw neither man contests and the block no longer holds
+    the rusher's feet (`HandRip.free`); once he is past the block is over for both (`BlockSpace.free`); he
+    runs at full speed on a runner's curve through the point and on, arms in the run's swing
+    (`BlockSpace.run.through`; `point.roomM` gives `-F15` the room). The edge is 0.6 m off the blocker's line
+    (at 0.46 m the shoulders met and both men fell); the trunk turn stays 14 deg (at 30 the facing jumps when
+    the rip ends and he fell at 5 m/s).
+  - *`-F15`* (`017f92c`, then the ride `e927563`), seconds after the snap, film in brackets: club load to hit
+    0.13 (0.15); past 1.35, was 2.88 (1.2-2.1); at the point 2.5 at 5.8 m/s, was 4.75 (2.4-3.5 at 5-7 m/s);
+    dip 21 cm (15-40); shoulder to shoulder 0.35 m (0.2-0.4). First palms at 0.47 s (film 0.7-1.1: the men
+    start closer than a real edge).
+  - *The ride* (`a70246a` flag off: `BlockSpace.beaten`, `RIDE_V1`, `BlockIntent.ride`; tests
+    `tests/block-ride.test.ts`): once the rusher is past, the blocker turns and chases, a palm on the rusher's
+    side and back pushing him 200 N wide (never a hold; `holding` 0) for about 0.3 s, then loses touch and
+    trails at up to 3.9 m/s against 5.8. The rusher crosses the point's depth 0.45-0.57 m wide (was 0.01) and
+    0.15 s later. While the ride touches him the rusher's drive against it is dropped (with it, 200 N moved
+    him 2 cm); the force pair is applied before any motor runs, so order does not matter.
+  - *`-F16`*: the chop lands at 4.13 s, the rip is driven into nothing at 4.42 s; the blocker stays in front
+    throughout, giving ground at about 2 m/s for 0.5 s then 0.8-0.9 m/s, about 4 m deep and 3 m out, feet
+    never crossed; the rusher never nearer the point than 4.73 m, steered out at about 45 deg.
+  - Defects, worst first: the rusher passes beside the blocker as much as under his arm, and their bodies
+    overlap for a few frames as he goes by (pitch about 30 deg; film 40-50); no fold at the waist in the
+    ride (a 10-20 deg hinge or lean pitched the chaser over and he went down at about 5.39 s: needs its own
+    look); the ride's touch is the short end of film (0.3 s of 0.3-2); the chaser's feet cross under him up
+    to 0.18 m (a crossover run facing up to 50 deg off his path); his reaching arm stays out 0.1 s after
+    touch is lost; the slide plants a foot every 0.16 s (film 0.2-0.45; the cadence is the shared contact
+    stepping model's); base `-F15` differed slightly by player order before the ride (past at 6.183 against
+    6.192 s).
+  - 750 tests; baseline `.scratch/p57/final`. Nobody falls in any scene. Lab:
+    `?fixture=BL-F15-rip&cam=side&speed=0.25&t=4.0` (club), `cam=front&t=4.3` (dip), `cam=side&t=4.75` (past,
+    the turn), `cam=front&t=4.9` (the ride), `cam=side&t=5.3` (trailing);
+    `?fixture=BL-F16-ripStopped&cam=side&speed=0.25&t=4.3`, `cam=front&t=4.8`, `t=5.5`, `cam=side&t=7.0`.
+  - Checks under outside load: wait for the 1-minute load under about 12 before a full check; a check whose
+    only failures are timeout-shaped in tests the step cannot reach is rerun, never accepted or rejected
+    (`.scratch/p57/1b.compare.txt` is such a run: 11 false failures at load 150-290).
 
 - **p56 (`ee637b8`, `37553a8`, `204c0e9`): `-F13` off the facemask too, and the overpowered clause.** The
   clause felled a man who was stood up past 0.3, moving away faster than 0.5 m/s, with his man pushing more than
@@ -38,6 +76,7 @@ Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `m
     through over the outside of his shoulder. The load is held up to 0.6 s while he closes (from arm's length
     the hand fell 6 cm short). If the blocker is square again when the load ends the rip is dropped undriven.
     A blocker may read the rip and slide harder (`slide.recoverMps`, opt-in). Tests `tests/block-rip.test.ts`.
+  - (`-F15` and `-F16` below are as p55 left them; p57 above re-timed both.)
   - *`BL-F15-rip`* (`05f2810`): the blocker's slide is late (0.4 m/s); the rusher is 0.47 m outside by 4.5 s,
     chops at 4.6 s (contact 4.83), drives under at 5.23, lifts at 5.39 s, is past at 6.18 s and stops 5 cm from
     the point at 8.05 s. `holding` 0. The beaten blocker stands where he is (step d).
@@ -81,13 +120,13 @@ The bullets below are as of p53 (2026-11-24) except where p54 or p55 is named.
 - **What runs where.** `NEWER_SET` (`fixtures/blocking.ts`) on `-F1`, `-F2`, `-F5` to `-F13`; `-F3`/`-F4` (mismatch)
   on the older set, their flip parked (p49). The hand fight `HANDS_V5` only in `-F12`, `HANDS_V7` (the re-punch with
   sides: holds, strikes) only in `-F13`; `HANDS_V6` (p52's symmetric re-punch) is flag-only, read by one test.
-- **Baseline:** main checkout `.scratch/p56/c-flip`, 740 tests. All non-BL fixtures byte-identical to before
+- **Baseline:** main checkout `.scratch/p57/final`, 750 tests. All non-BL fixtures byte-identical to before
   the plan.
 - **Waiting on the user:** his look at p54 (hands off the facemask) and p55 (the edge rush and the rip), links
   below. Open questions with him: what a beaten inside man's hands do when held off past his reach (`-F11`);
   whether a truly overpowered man in a mismatch should end in a fall (`-F3`/`-F4`).
-- **Next, in order** (plan item 7, "What the film changes"): the rip and the slide at the film's pace; d, the
-  beaten blocker's turn and ride; c3, the swim; `overSet` on every BL scene; hands that come off past reach and
+- **Next, in order** (plan item 7, "What the film changes"): the rip's pass under the arm and the chaser's fold
+  (p57's two worst); c3, the swim as filmed; the bull as the losing mismatch; `overSet` on every BL scene; hands that come off past reach and
   never return (`-F11`, and `-F12` above rusher effort 0.55). After that the mismatch's time structure (p49 parked) and the offense three-point's
   knees (ankle roll).
 - **Working practice.** One builder at a time, in the worktree `/Users/brandon/.claude-wt/football-sim-7-ladder`;
