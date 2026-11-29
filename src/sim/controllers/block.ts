@@ -275,6 +275,13 @@ export const SPACE_V2: BlockSpace = { ...SPACE_V1, id: 'space-v2', rush: { ...SP
 export const RIDE_V1: BeatenRide = { mps: 4, gainPerS: 3, trailM: 0.6, besideM: 0.5, hand: { upM: 0.25, inM: 0.2 }, reachM: 0.8, s: 0.8, n: 200, backF: 0.5, brakeMps2: 3 };
 
 /**
+ * Plan 16 (p60): RIDE_V1 with the hand for the rusher's hip (the film's): 0.1 m over his centre and 0.1 m in from it, within
+ * 0.9 m of the shoulder. RIDE_V1's point, 0.25 m over his centre and 0.2 m in, is in the air off the back of a rusher
+ * pitched 45-55 deg running the corner: the palm got there and never touched him.
+ */
+export const RIDE_V2: BeatenRide = { ...RIDE_V1, hand: { upM: 0.1, inM: 0.1 }, reachM: 0.9 };
+
+/**
  * Plan 16 (p59): the first charge from wide (`SpaceCharge`; `1v1s` 014): at up to 5.5 m/s for the corner 0.6 m out from the
  * blocker's centre and 0.6 m in front of him (his outside shoulder at arm's length), facing his way until 2.5 m from him,
  * turned fully onto him by 1.2 m; braked at 8 m/s2 to meet him at 2.5 m/s 1 m from his centre (the film's close, about 3
@@ -1224,6 +1231,12 @@ export const HANDS_V10: BlockHandFight = {
     struck: { carryM: 0.45, carryS: 0.2, turnDeg: 30, rollDeg: 8, holdS: 0.3, backS: 0.45 },
   },
 };
+
+/**
+ * Plan 16 (p60): HANDS_V10 at the film's pace past the blocker (pass-rush film: 5-7 m/s once clear of him): the corner run
+ * at 5 m/s (V10's 4; at 6 the rusher outran the beaten man's ride before his hand was on him).
+ */
+export const HANDS_V12: BlockHandFight = { ...HANDS_V10, id: 'hands-v12', rip: { ...HANDS_V10.rip!, run: { ...HANDS_V10.rip!.run, mps: 5 } } };
 
 /**
  * Plan 16 (p58): HANDS_V9 with the regain (`HandRegain`): after his man's rip is stopped, the hand it knocked back onto his

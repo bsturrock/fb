@@ -5,9 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { HANDS_V9, type BlockHandFight } from '../src/sim/controllers/block';
-import { blockScene, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
+import { BL_SCENES, blockScene, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
 import { registered } from '../src/sim/fixtures';
-import { CLUB_WIN_P58, RIP_P58 } from './rip-set-p58';
+import { CLUB_WIN_P58 } from './rip-set-p58';
 import type { Simulation } from '../src/sim/simulation';
 import { pace } from './runs';
 import { loadState, resumeState } from './state';
@@ -33,8 +33,20 @@ async function snaps(sim: Simulation, toS: number): Promise<string[]> {
   return out;
 }
 
-/** A BL scene as registered p58-p59 (default BL-F15-rip's; tests/rip-set-p58.ts; `registered`: with the registry's layers), both men's hand fight `F` in place of its own. */
-const withHands = (F: BlockHandFight, o: BlockSceneOpts = RIP_P58): FixtureDef => {
+/** `snaps`, and when B's rip ended (s; NaN if it did not) */
+async function snapsEnd(sim: Simulation, toS: number): Promise<{ snaps: string[]; endT: number }> {
+  let endT = NaN;
+  const ev0 = sim.events.length;
+  const out = await snaps(sim, toS);
+  for (const e of sim.events.slice(ev0)) if (e.type === 'handRipEnd' && e.playerId === 'B' && Number.isNaN(endT)) endT = e.t;
+  return { snaps: out, endT };
+}
+
+/** BL-F15-rip as registered */
+const F15 = BL_SCENES.find((s) => s.id === 'BL-F15-rip')!;
+
+/** A BL scene (as registered, or as p58-p59 registered it: tests/rip-set-p58.ts) with the registry's layers (`registered`), both men's hand fight `F` in place of its own. */
+const withHands = (F: BlockHandFight, o: BlockSceneOpts): FixtureDef => {
   const R = registered(blockScene(o));
   return {
     ...R,
@@ -46,19 +58,22 @@ const withHands = (F: BlockHandFight, o: BlockSceneOpts = RIP_P58): FixtureDef =
 };
 
 describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
-  // RIP_END_REST_ELBOW_FLIP. BL-F15-rip (HANDS_V10): B's rip lifts A's arm at 4.321 s, he runs at 4.446 and is past at
-  // 4.475, and his rip ends with the block at 4.479 while his left hand is still high from the lift (palm 1.3-1.4 m up);
-  // his left arm goes from the rip's reach to the arm's rest and its elbow swings round 0.38 m in one tick (shoulder 83
-  // and 81 rad/s at 4.517 and 4.533 s, the visible meter's two supported snaps). Reached by the moved trajectory: on
-  // HANDS_V9 (p57) he ran 0.2 s past the lift before his rip ended and his hand was down. Twin: the same state (captured
-  // at 4.4 s, the club over) under HANDS_V9: the same flip.
-  it('RIP_END_REST_ELBOW_FLIP present (BL-F15-rip from 4.4 s): B\'s left shoulder snaps at the rip\'s end, as registered and under HANDS_V9 (twin: not the club)', { timeout: 120000 }, async () => {
-    const cap = loadState('tests/data/state/BL-F15-rip@264.json.gz');
-    const on = await snaps(await resumeState(cap, { def: registered(blockScene(RIP_P58)) }), 5.2);
-    expect(on.filter((x) => x.includes('leftShoulder')).length).toBeGreaterThanOrEqual(1);
-    expect(on.every((x) => Number(x.split(' ')[0]) > 4.48 && Number(x.split(' ')[0]) < 4.6)).toBe(true);
-    const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.2);
-    expect(v9).toEqual(on);
+  // RIP_END_REST_ELBOW_FLIP. BL-F15-rip (p60: from wide, HANDS_V12): B's rip lifts A's arm at 4.521 s and his palm is over
+  // A's shoulder at 4.717; he is past at 4.737 and his rip ends with the block at 4.742 while his left hand is still high
+  // from the lift (palm 1.2 m up); his left arm goes from the rip's reach to the arm's rest and its elbow swings round in
+  // one tick (shoulder 119 and 65 rad/s at 4.750 and 4.767 s, the visible meter's two supported snaps). p58's run
+  // (BL-F15-rip@264, from 0.35 m outside: 83 and 81 rad/s at 4.517 and 4.533 s, 0.04 s after its rip ended) was the same.
+  // Reached by the moved trajectory: on HANDS_V9 (p57) he ran 0.2 s past the lift before his rip ended and his hand was
+  // down. Twin: the same state (captured at 4.667 s, the arm lifted, 0.08 s before the rip ends) under HANDS_V9 (the rip's
+  // own chop in place of the club, its run at 4 m/s): its own rip end at 4.746 and the same flip 0.02 s after (107 rad/s).
+  it('RIP_END_REST_ELBOW_FLIP present (BL-F15-rip from 4.667 s): B\'s left shoulder snaps as his rip ends, as registered and under HANDS_V9 (twin: not the club, not the run\'s pace)', { timeout: 120000 }, async () => {
+    const cap = loadState('tests/data/state/BL-F15-rip@280.json.gz');
+    const flip = (o: { snaps: string[]; endT: number }): void => {
+      expect(o.snaps.filter((x) => x.includes('leftShoulder')).length).toBeGreaterThanOrEqual(1);
+      expect(o.snaps.every((x) => x.includes('leftShoulder') && Number(x.split(' ')[0]) > o.endT && Number(x.split(' ')[0]) < o.endT + 0.05)).toBe(true);
+    };
+    flip(await snapsEnd(await resumeState(cap), 5.4));
+    flip(await snapsEnd(await resumeState(cap, { def: withHands(HANDS_V9, F15), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.4));
   });
 
   // WIND_UP_ELBOW_WHIP. BL-F17-clubWin (HANDS_V10): the club's wind-up goes from B's palm in front of his chest to 40 cm out
