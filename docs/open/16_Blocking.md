@@ -268,6 +268,16 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    Still missing from film: a clean bull rush anchored by a tackle (unread `1v1s` 014 and 101 are candidates),
    foot detail (high cameras do not show it), run blocking (two folders, unread).
 
+   **User's lab review of p54-p57 (2026-11-29).** (1) The club is OK but too small: the arm does not get out.
+   It is a wide swipe or punch that knocks the lineman to the side, and should read as one. (2) BL-F16 (the rip
+   stopped) looks good, but the blocker regains the rusher only with his position, never with his arms: his
+   hands stay wide around the rusher and do not come back onto him. (3) BL-F14 is not a helpful rep: a strafe
+   in contact, nothing more. (4) The re-punch (BL-F13) is OK, still robotic, moving the right way.
+   Decided from it: p58 = the club's wider arc with the blocker visibly knocked aside (1), and the blocker's
+   hands re-fitted inside after a stopped move (2). p59 = BL-F14 rebuilt as the blocker's win as filmed (item
+   (5) above: staggered punch, give and sit, lock, ride wide, a throw clock ending it), which answers (3).
+   Then the rip under the arm and the chaser's fold, the swim, the bull.
+
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out
 to another defender who comes near; double teams; switching off one man to block another. These need angles and
