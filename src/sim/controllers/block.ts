@@ -283,6 +283,13 @@ export const RIDE_V1: BeatenRide = { mps: 4, gainPerS: 3, trailM: 0.6, besideM: 
 export const CHARGE_V1: SpaceCharge = { mps: 5.5, cornerM: 0.6, aheadM: 0.6, faceFarM: 2.5, faceNearM: 1.2, edgeMps: 0.1, press: { leanDeg: 2, hingeDeg: 36 }, hands: { forwardM: 0.05, x: 0.32, y: -0.25 }, meet: { mps: 2.5, atM: 1.0, brakeMps2: 8 } };
 
 /**
+ * Plan 16 (p60): CHARGE_V1 for the corner 1.1 m in front of the blocker (V1's 0.6 m was his outside shoulder at the
+ * reach of an arm from his chest, not centre to centre: against a blocker who gives less ground, KICK_V1's, the rusher
+ * ran onto him before his arms were out and struck first). At arm's length centre to centre, as the hold holds them.
+ */
+export const CHARGE_V2: SpaceCharge = { ...CHARGE_V1, aheadM: 1.1 };
+
+/**
  * Plan 16 (p59): the first kick slide (`SpaceSet`; passpro film): back toward the point at up to 2.2 m/s, braked at 4 m/s2
  * to stop 4.8 m from it (with the point 6.4 m behind his start, 1.6 m of depth); his base 0.2 m wider per foot; his
  * other hand on 0.25 s after he is engaged; his palms on the inside 0.5 m over the rusher's origin and 0.2 m out

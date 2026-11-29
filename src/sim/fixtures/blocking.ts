@@ -4,7 +4,7 @@
 // ragdoll and the family base profiles); `registered` (fixtures/index.ts) names the layers the family takes on top.
 // A is at -z facing +z, B at +z facing -z (B's lateral offset on world x).
 import type { FixtureDef, PlayerSetup } from '../fixture';
-import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V10, HANDS_V11, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, CHARGE_V1, SET_V1, BALL_OUT_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
+import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V10, HANDS_V11, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, CHARGE_V1, CHARGE_V2, SET_V1, KICK_V1, BALL_OUT_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
 import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, withOverSet, type BlockContest } from '../block-base';
 import { PALM_PUSH_V1, withUpperArmClearance, type PalmPushProfile } from '../profiles';
 import { v3 } from '../vec';
@@ -328,6 +328,11 @@ export const CONTEST_V2_CHARGE: BlockContest = { ...CONTEST_V2, id: 'contest-v2-
 export const BLOCK_STRIKE_V5_SPACE: BlockStrike = { ...BLOCK_STRIKE_V5, id: 'strike-v5-space', fire: undefined };
 /** Plan 16 (p59): the edge rep held to the ball (`1v1s` 014): EDGE_SET with the ball out ending it (BALL_OUT_V1). */
 export const EDGE_HELD: BlockSpace = { ...EDGE_SET, id: 'space-v2-edge-held', ballOut: BALL_OUT_V1 };
+/**
+ * Plan 16 (p60): EDGE_HELD with the kick slide's own steps (KICK_V1: 0.5 m steps, none quicker than 0.2 s) and the
+ * charge's corner at arm's length in front of the blocker (CHARGE_V2).
+ */
+export const EDGE_KICK: BlockSpace = { ...EDGE_HELD, id: 'space-v2-edge-kick', charge: CHARGE_V2, set: { ...SET_V1, kick: KICK_V1 } };
 
 /**
  * Plan 16 (p49): the set the newer scenes run (BL-F9-threePoint, BL-F10-twoPointVsThree, BL-F11-runIn: every flag of p44 to
@@ -444,7 +449,7 @@ export const BL_SCENES: BlockSceneOpts[] = [
   },
   {
     id: 'BL-F14-edgeRush',
-    title: "Edge rush from wide, the blocker wins, as filmed (1v1s 014): A in the two-point holds at 0.5, B stand-up 2.2 m outside him and 1.6 m apart rushes at 0.5, the snap at 3.3 s, the point 6.4 m behind A (EDGE_HELD); B charges on a diagonal at A's outside shoulder at up to 4 m/s while A kick-slides 1.7 m back on a wide base; A's outside (left) hand lands first at 4.21 s, his right 0.32 s later; B is pitched about 42 deg onto A's straight arms and held there, A giving 0.5 m and then little; the ball is out at 7.9 s (4.6 s after the snap), the blocker's rep: both ease off and come upright; nobody falls (p59; p55 B in the three-point shuffled at the edge from 0.35 m outside, no hand moving)",
+    title: "Edge rush from wide, the blocker wins, as filmed (1v1s 014): A in the two-point holds at 0.5, B stand-up 2.2 m outside him and 1.6 m apart rushes at 0.5, the snap at 3.3 s, the point 6.4 m behind A (EDGE_KICK); B charges on a diagonal at A's outside shoulder at up to 4 m/s while A kick-slides back, outside foot first, three steps of 0.3-0.5 m 0.2 s apart on a base of 0.8-1.0 m (0.55 m of depth, the film's 1.5-2 given for the steps' look); A's outside (left) hand lands first at 4.03 s, his right 0.4 s later; B is pitched 41-47 deg onto A's straight arms and held there, A giving 0.35 m and then little; the ball is out at 7.9 s (4.6 s after the snap), the blocker's rep: both ease off and come upright; nobody falls (p60; p59 A's slide a lunge, each foot's first step 1.2-1.35 m, 1.7 m back; p55 B in the three-point shuffled at the edge from 0.35 m outside, no hand moving)",
     A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V1), 'two-point', 'offense', 3.3),
     B: setIn(drive(0.5, 'over', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V2_CHARGE), 'two-point', 'defense', 3.3),
     sepM: 1.6,
@@ -454,7 +459,7 @@ export const BL_SCENES: BlockSceneOpts[] = [
     toeOut: true,
     handFight: HANDS_V7,
     // (the ball out 4.6 s after the snap, as in 1v1s 014; the scene ends 1.6 s after, both men standing)
-    point: { x: 0, behindM: 6.4, space: EDGE_HELD, ballOutS: 4.6 },
+    point: { x: 0, behindM: 6.4, space: EDGE_KICK, ballOutS: 4.6 },
   },
   {
     id: 'BL-F15-rip',
