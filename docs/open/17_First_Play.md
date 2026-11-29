@@ -14,15 +14,34 @@ One pass play that runs from the snap to the whistle, rough, small-sided, watcha
 5 blockers, a quarterback and 1 receiver against 4 rushers and 1 defender (11 men). Every outcome reachable:
 complete and tackled, incomplete, sack.
 
-## What exists to build on (to be confirmed by step 0)
+## What exists to build on (step 0 map, 2026-11-29; file:line evidence in MAIN `.scratch/p62/map.md`)
 
-- Supported players that run, cut and stop from clips; ragdoll tackles and falls (G, L1-L4, HC).
-- A carried ball: the carry pose and placement (`src/sim/carry.ts`, `src/lab/football.ts`), rules and a referee
-  that ends a play on a tackle (`src/sim/rules.ts`).
-- Blocking one on one (`src/sim/controllers/block.ts`): rip, club, bull, the edge hold, a throw clock, two rep
-  results (ball out, blocker driven to the point).
-- Roles `runner` and `defender`; controllers scripted per fixture. No ball in flight, no throw, no catch, no
-  quarterback, no formation, no per-player decisions. Fixtures so far hold 2-4 men.
+- **Movement:** supported players run, stop and turn in place by velocity requests from time-keyed script
+  segments. No "go to a point" outside the block controller. A back-pedal exists only at 0.8 m/s (procedural
+  gait; the run clip plays within 30 deg of travel); a cut at speed has no fixture. Neither has been looked at.
+- **The ball is a drawing, not a thing:** the carry pose on the right forearm of whoever has role `runner`
+  (`pose-runtime.ts:102`), cosmetic, no state, no holder, no fumble. Step 2 is new state.
+- **The referee judges one fixed `runnerId`** (ground contact under defensive influence, progress stopped,
+  sideline). It can whistle a tackle after a catch and a sack once the runner id follows the ball holder and
+  the man really goes down. Incomplete has no code. A play module beside `rules.ts` is simpler than bending it.
+- **`Role` (`runner` | `defender`) is four jobs in one bit:** carry pose, brace and contact prep against the
+  other role, the referee's opponents, the lab palette. A play needs team and ball holder as separate things.
+- **Controllers** (script, coachedEntry, wrapAttempt, block) are fixed at build, as is each man's `focus`.
+  Nothing changes a controller mid-play; the wrap starts at t=0 with no start gate. Needed: a composite
+  controller (block until the rep is won, then wrap; trail until the catch, then wrap).
+- **Tackling** reads no role and pursues a live target, but no fixture takes a standing man to the ground with
+  a pursuing tackle (`L3-F6-hold`: a standing wrap holds, nobody falls). A sack is unproven.
+- **Block reps** are pair-by-target with no `A`/`B` in sim code (only in the BL scene builder). The point and
+  the throw clock are fixed request fields rebuilt each tick, and each man's rep state is in the snapshot: a
+  moving point (the quarterback) and a clock from a real release are small edits. After a rep the men only
+  stand or run to the point.
+- **Scale:** the largest fixture is 3 men. Closest-surface observation runs every player pair, all colliders,
+  every substep: 1 pair now, 10 at 5 men, 55 at 11. No tick-time evidence above 3 men
+  (`scripts/probe/p13-ticktime.ts`).
+- **Traps for a new family:** about 20 assertions in 12 test files pin the opted-in families by regex, and
+  `ball-carry.test.ts` rejects a carry profile outside L3/L4/BL (mechanical edits); any unconditional new field
+  on `Simulation`, `PlayerRuntime` or a controller breaks all 73 state captures (`declare` and assign only in
+  PL); the default 8 x 6 m practice area ends a deep play as out of bounds; no wide camera.
 
 ## Faked on purpose
 
@@ -35,9 +54,13 @@ complete and tackled, incomplete, sack.
 
 ## Steps (one builder, one step per round, each a lab link)
 
-0. **Map** (read only, cheap): what a play needs against what exists; whether two block reps side by side
-   interfere; cost per tick with 11 men. Output: this section corrected, and the step sizes.
-1. **Eleven men and a snap.** A formation fixture: everyone set, one snap time, everyone starts. Linemen run
+0. **Map**: done (above).
+0b. **The skeleton and the two unknowns** (first builder round): the `PL` family registered; `PL-F1`, five men
+   moving through the whole play with no ball (the rep with a fixed point, the quarterback's scripted drop and
+   set, the receiver's run to a spot and turn, the defender trailing), a wide camera, tick time measured; and a
+   probe scene: does the existing wrap take a standing man to the ground. Shows how the drop, the route and
+   five men read before anything is built on them.
+1. **Eleven men and a snap** (after step 7, by the ruling below). A formation fixture: everyone set, one snap time, everyone starts. Linemen run
    their existing reps side by side. Finds the many-men problems first (speed, reps colliding).
 2. **The ball as its own thing.** States: held (by whom, which hand), in flight, loose, dead. Flight is an arc
    under gravity. The carried ball that exists becomes the `held` state.
