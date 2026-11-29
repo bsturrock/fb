@@ -1,10 +1,10 @@
 // Plan 16 (p58), tracked defects (rule 5) the club's flip reached: mechanisms its moved trajectories run into, each on a
 // full-state capture a little before it (tests/data/state; how to capture: tests/README.md). Each test pins the defect
 // present in its captured state and fails once the defect is gone from it (it then becomes the fix's test, with its fault
-// twin). The twins: the same state under HANDS_V9 (the rip's own chop in place of the club).
+// twin: p61's RIP_END_REST_ELBOW_FLIP). The twins: the same state under HANDS_V9 (the rip's own chop in place of the club).
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
-import { HANDS_V9, type BlockHandFight } from '../src/sim/controllers/block';
+import { HANDS_V9, HANDS_V13, type BlockHandFight } from '../src/sim/controllers/block';
 import { BL_SCENES, blockScene, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
 import { registered } from '../src/sim/fixtures';
 import { asP58, CLUB_WIN_P58 } from './rip-set-p58';
@@ -59,24 +59,29 @@ const withHands = (F: BlockHandFight, o: BlockSceneOpts): FixtureDef => {
 };
 
 describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
-  // RIP_END_REST_ELBOW_FLIP. BL-F15-rip (p60: from wide, HANDS_V13 with the dip): B's rip lifts A's arm at 4.525 s and his
-  // palm is over A's shoulder at 4.650; he is past at 4.746 and his rip ends with the block at 4.750 while his left hand
-  // is still high from the lift (palm 1.24 m up); his left arm goes from the rip's reach to the arm's rest and in its
-  // fourth tick there its elbow swings round 0.47 m (shoulder 90 rad/s at 4.817 s, the visible meter's one supported snap
-  // in the scene). Without the dip (HANDS_V12) it swung round in the first tick (119 and 65 rad/s at 4.750 and 4.767 s);
-  // p58's run (from 0.35 m outside: 83 and 81 rad/s at 4.517 and 4.533 s, its rip ended at 4.479) was the same. Reached
-  // by the moved trajectory: on HANDS_V9 (p57) he ran 0.2 s past the lift before his rip ended and his hand was down.
-  // Twin: the same state (captured at 4.667 s, the arm lifted, 0.08 s before the rip ends) under HANDS_V9 (the rip's own
-  // chop in place of the club, its run at 4 m/s, no dip): its own rip end at 4.754 and the same flip (153 rad/s at 4.817).
-  it('RIP_END_REST_ELBOW_FLIP present (BL-F15-rip from 4.667 s): B\'s left shoulder snaps within 0.12 s of his rip\'s end, as registered and under HANDS_V9 (twin: not the club, not the run\'s pace, not the dip)', { timeout: 120000 }, async () => {
+  // RIP_END_REST_ELBOW_FLIP, fixed (p61: the rip arm's way down, HANDS_V14, registered on BL-F15-rip). B's rip lifts A's
+  // arm at 4.525 s and his palm is over A's shoulder at 4.650; he is past at 4.746 and his rip ends with the block at
+  // 4.750. Without a way down his left arm went from the rip's finish (the palm high and behind his shoulder, the forearm
+  // folded behind his head) to the ready point and then the arm's rest along the straight line to each, through his
+  // shoulder: folded to 12 cm, its elbow swung round 0.47 m in one tick (shoulder 90 rad/s at 4.817 s, the visible
+  // meter's one supported snap in the scene; under HANDS_V12 119 and 65 rad/s at 4.750 and 4.767 s; p58's run from 0.35
+  // m outside the same, 83 and 81 rad/s 0.04 s after its rip's end). With the way down the palm is swept forward over
+  // his shoulder and down to his side in 0.4 s. From the capture (4.667 s, the arm lifted, the drive ending): as
+  // registered no joint of B's over the snap; the twins with the way down off, HANDS_V13 (the dip, the club) and
+  // HANDS_V9 (the rip's own chop, its run at 4 m/s, no dip), each with the flip within 0.12 s of its own rip's end.
+  it('RIP_END_REST_ELBOW_FLIP gone (BL-F15-rip from 4.667 s): as registered (the way down) no joint of B\'s over the snap; with it off, under HANDS_V13 and HANDS_V9 (twins), his left shoulder snaps within 0.12 s of his rip\'s end', { timeout: 120000 }, async () => {
     const cap = loadState('tests/data/state/BL-F15-rip@280.json.gz');
     const flip = (o: { snaps: string[]; endT: number }): void => {
       expect(o.snaps.filter((x) => x.includes('leftShoulder')).length).toBeGreaterThanOrEqual(1);
       // (within 0.12 s of the rip's end, as p58's pin had it: 4.48-4.6 s, the end at 4.479)
       expect(o.snaps.every((x) => x.includes('leftShoulder') && Number(x.split(' ')[0]) > o.endT && Number(x.split(' ')[0]) < o.endT + 0.12)).toBe(true);
     };
-    flip(await snapsEnd(await resumeState(cap), 5.4));
-    flip(await snapsEnd(await resumeState(cap, { def: withHands(HANDS_V9, F15), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.4));
+    const on = await snapsEnd(await resumeState(cap), 5.4);
+    expect(on.endT).toBeGreaterThan(4.7);
+    expect(on.snaps).toEqual([]);
+    const variant = ['players.0.controller.profile', 'players.1.controller.profile'];
+    flip(await snapsEnd(await resumeState(cap, { def: withHands(HANDS_V13, F15), variant }), 5.4));
+    flip(await snapsEnd(await resumeState(cap, { def: withHands(HANDS_V9, F15), variant }), 5.4));
   });
 
   // WIND_UP_ELBOW_WHIP. BL-F17-clubWin as registered p58-p59 (HANDS_V10; tests/rip-set-p58.ts; p60 moved the scene to the

@@ -1,9 +1,10 @@
 // Plan 16 (p61), the rip arm's way down (`HandRip.down`, `RipDown`, DOWN_V1; HANDS_V14): from the rip's finish (the palm
 // high over the blocker's shoulder, behind the rusher's own, the forearm folded behind his head) the palm is swept
 // forward round his shoulder, over the top and down in front, its reach kept long, to the arm's rest, along a
-// minimum-jerk ease over 0.4 s. BL-F15-rip (from wide, the dip; HANDS_V13) captured at 4.667 s (BL-F15-rip@280: A's arm
-// lifted, the rip's drive ending, 0.08 s before it ends with the block), resumed under HANDS_V14 and, the twin, HANDS_V13
-// (no way down: RIP_END_REST_ELBOW_FLIP, the palm on the straight line to the rest through his shoulder).
+// minimum-jerk ease over 0.4 s. BL-F15-rip (from wide, the dip; HANDS_V14 from p61) captured at 4.667 s (BL-F15-rip@280:
+// A's arm lifted, the rip's drive ending, 0.08 s before it ends with the block; the state as under HANDS_V13, the way down
+// acting only from the drive's end), resumed under HANDS_V14 and, the twin, HANDS_V13 (no way down:
+// RIP_END_REST_ELBOW_FLIP, the palm on the straight line to the rest through his shoulder).
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { HANDS_V13, HANDS_V14, type BlockHandFight } from '../src/sim/controllers/block';
