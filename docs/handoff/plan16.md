@@ -2,7 +2,38 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-29, after p58)
+## Now (2026-11-29, after p59)
+
+- **p59 (`12c3988`, `c33e5a9`, `016762b`, `43110c7`): the edge rep the blocker wins, and the ball ending a
+  rep.** `BL-F14-edgeRush` (id kept) rebuilt from the film's best blocker win (`1v1s` 014) and from the first
+  lab-against-film gap list (`.scratch/research/film/compare/p58.md`, gaps 1, 2, 5, 6, 7, 8). Not yet seen by
+  the user.
+  - *Mechanisms, flag off first:* the rusher's charge from wide (`SpaceCharge`, `CHARGE_V1`), the blocker's
+    kick-slide set (`SpaceSet`, `SET_V1`, `PlayerIntent.block.set`), presets `EDGE_SET`, `CONTEST_V2_CHARGE`,
+    `BLOCK_STRIKE_V5_SPACE`; the throw clock (`BlockRequest.ballOutT`, `BALL_OUT_V1`, a `ballOut` event, the
+    summary's `rep` fields only when a clock is set). No separate anchor mechanism: the charge's press and
+    edge cap with the contest preset.
+  - *The rep* (film in brackets): the rusher stands up 2.2 m outside the blocker (1.5-3) and charges on a line
+    31 deg off straight (30-50) at 2.9 m/s mean, 4.0 peak (3; 4.5-6); the blocker slides 1.6 m deep, feet
+    never crossed, base 0.79 m (0.7-1.0), trunk 23 deg (10-25); contact 0.91 s after the snap (0.7-1.3); his
+    outside hand on first, the other 0.32 s later (0.1-0.9); the rusher held pitched 39-44 deg (40-50) on
+    arms about 90 % out; the blocker gives 0.55 m in the first half second, then 0.25-0.35 m over 3 s
+    (0.3-0.6, then under 0.5). The ball is out 4.6 s after the snap (7.9 s): the blocker's rep; palms off at
+    8.5 s, both men ease and stand. Nobody falls; `holding` 0.
+  - *`-F16`* now ends too: ball out at 6.7 s (3.4 s after the snap), the blocker's rep, both men standing by
+    7.7 s; nothing changes before 6.7 s.
+  - `tests/block-rip.test.ts` takes the old `-F14` set from `-F15` (identical).
+  - Defects, worst first: the kick slide opens with a lunge (each foot's first step 1.2-1.35 m, feet 1.4 m
+    apart at about 3.95 s; film 0.3-0.5 m steps: the contact stepping sizes a step from the 2.2 m/s set speed,
+    so the set needs its own step limit); in the stills against the film the hold still reads close and
+    upright (hands meet between the chests, centres 1.29 m apart; the film's rusher is long and low with his
+    legs trailing); the rusher's peak speed is under the film's (a deeper start); after the ball both men
+    settle at the stance's 22 deg hinge, not upright; no counter in the rep.
+  - 768 tests; baseline `.scratch/p59/d2`. Lab: `?fixture=BL-F14-edgeRush&cam=front&speed=0.25&t=3.3` (charge
+    and slide), `cam=side&t=3.6` (the lunge), `cam=front&t=4.1` (outside hand), `t=4.45` (second hand),
+    `t=5.5` (the hold), `t=7.8` (ball out); `?fixture=BL-F16-ripStopped&cam=front&speed=0.25&t=6.6`.
+  - *The bull's endings on film* (seven clips re-read; `.scratch/research/film/bull/notes-bull-endings.md`):
+    see the plan.
 
 - **p58 (`0db077b`, `4a6f469`, `01e3334`, `f42f0ea`, `d4c27af`, `1904a33`): the club as a wide swing that
   knocks the blocker aside, a club that wins alone, and the blocker's hands back on after a stopped move.**

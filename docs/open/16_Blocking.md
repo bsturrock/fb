@@ -293,11 +293,33 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
      into the quarterback's spot, the rusher still on his chest; sometimes a late shed. So a rep needs a second
      result: the blocker driven back to the point. Build from how `pass rush references` 14, 16, 20, 23, 31,
      42 and 03 each end; re-read those endings first. Not on film yet: a bull a tackle anchors.
+     Re-read (`bull/notes-bull-endings.md`): of seven, four end with the rusher still on and the blocker's
+     back driven into the quarterback (14, 16, 42; in 23 he peels inside at the end and wraps him), two with a
+     late shed 1.1-1.6 s after contact taking about 0.4 s (31 a near-arm swat and hip turn, 03 push-pull then
+     rip), one stopped only by a double team (20). From contact: a drive at 1.3-2 m/s for about 2 s, the
+     blocker's back at the quarterback at 1.7-2.1 s, the hit at 2.1-2.6 s. Hands and helmet land together
+     inside the blocker's arms, trunk 25-45 deg, pads below his; the blocker goes back in 4-6 short
+     heel-dragging steps, trunk back 10-35 deg, hands up on the rusher, never both feet off the ground.
    - Sacks: low wrap on a still quarterback down in 0.6-0.7 s, on a moving one 1.0-1.3 s, an upper-body hug
      1.5-1.6 s; an arm to the ball arm first, the wrap 0.2-0.5 s later; a second man 0.3-0.8 s after.
    - Run blocking, both folders: figures too small for hands, pad level or feet. Timing only: inside contact
      0.1-0.5 s, edge 0.55-1.4 s; defenders moved 0.5-1 m in 2 s; edge blocks are upright two-hand stalemates
      with the defender turned, not driven; a double has a man down in about 1 s. Needs tighter film.
+
+   **The lab against the film (2026-11-29, first pass; `compare/p58.md`, stills and reusable scripts beside
+   it).** Gaps, worst first: (1) every rep started face to face 2.4 m apart with a 1-2 m/s shuffle, where film
+   has a diagonal charge from 1.5-3 m wide at 3-6 m/s; (2) `-F14` a lockstep sidestep; (3) the rusher is slow
+   through the move (`-F17` past 0.72 s after the club; film 0.25-0.3 s at 5-7 m/s); (4) no dip: his shoulder
+   is 4-8 cm under the blocker's when the rip arm rises, film 15-40 cm and before the arm; (5) first contact a
+   symmetric two-hand clinch on bent arms, both trunks 31-35 deg, film one hand first on a long arm; (6) the
+   blocker's base 0.25-0.4 m, film 0.7-1.0; (7) `-F16`'s winning blocker walked 3 m back, film under 0.5 m;
+   (8) `-F16` a bear hug with nothing ending it. Right already: the club on a reaching arm, the rip's own
+   speed, the beaten blocker's turn, the hands coming back one at a time.
+   **p59** rebuilt `-F14` against (1), (2), (5), (6), (7) and added the throw clock for (8) (the handoff).
+   **Order from here:** p60 = the charge, the pace through the move and the dip on `-F15`/`-F17` (3, 4), and
+   the kick slide's steps and the long, low hold in `-F14` (p59's two worst); then the bull, with its second
+   result (the blocker driven to the point); then `-F16`'s anchor (7), the club's wind sweep (parked, p58),
+   the swim. The comparison is rerun after each round.
 
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out
