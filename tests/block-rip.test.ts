@@ -117,8 +117,9 @@ describe('plan 16 (p55), the rip', () => {
     expect(openedBy('B', his(k), F)).toBe(true);
   });
 
-  // the edge rush on HANDS_V8, B ripping with his (inside) left at A's left at 4.6 s; `slide` A's
-  const s14 = BL_SCENES.find((x) => x.id === 'BL-F14-edgeRush')!;
+  // the edge rush on HANDS_V8, B ripping with his (inside) left at A's left at 4.6 s; `slide` A's (p59: the edge rush's
+  // set as BL-F14 had it until p59, BL-F15's, its rips, hand fight, point and length set here)
+  const s14 = BL_SCENES.find((x) => x.id === 'BL-F15-rip')!;
   const LATE: BlockSpace = { ...SPACE_V1, id: 'space-late', slide: { gainPerS: SPACE_V1.slide.gainPerS, maxMps: 0.4 } };
   // (no rip: asked for after the end, so a capture's request still has one)
   const scene = (slide: BlockSpace, rip: HandRip = RR, rips = true, durationS = 9): FixtureDef =>
