@@ -10,21 +10,22 @@ import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
 import { BL_SCENES, blockScene } from '../src/sim/fixtures/blocking';
-import { RIDE_V1, type BeatenRide, type BlockSpace } from '../src/sim/controllers/block';
+import { HANDS_V9, RIDE_V1, type BeatenRide, type BlockSpace } from '../src/sim/controllers/block';
 import { Simulation, type PlayerRuntime, type SimOptions } from '../src/sim/simulation';
 import { captureState, resumeState, type StateCapture } from './state';
 import { FIX } from './helpers';
 import { pace } from './runs';
 
 describe('plan 16 (p57), the beaten blocker turns and rides', () => {
-  // BL-F15's rep as registered, its space with the ride (on) or without it (off)
+  // BL-F15's rep as registered at p57, its space with the ride (on) or without it (off)
   const s15 = BL_SCENES.find((x) => x.id === 'BL-F15-rip')!;
   const SPACE = s15.point!.space!;
   const space = (beaten?: BeatenRide): BlockSpace => {
     const { beaten: _b, ...rest } = SPACE;
     return beaten ? { ...rest, id: `${SPACE.id}-ride`, beaten } : { ...rest, id: `${SPACE.id}-unridden` };
   };
-  const scene = (beaten?: BeatenRide): FixtureDef => blockScene({ ...s15, id: 'BL-T-ride', point: { ...s15.point!, space: space(beaten) } }, FIX('L3-F6-hold'));
+  // (p58: on HANDS_V9, the rep as registered at p57; the registered rep's club now knocks A aside, HANDS_V10)
+  const scene = (beaten?: BeatenRide): FixtureDef => blockScene({ ...s15, id: 'BL-T-ride', handFight: HANDS_V9, point: { ...s15.point!, space: space(beaten) } }, FIX('L3-F6-hold'));
   const VARIANT = ['players.0.controller.profile', 'players.1.controller.profile'];
   let cap: StateCapture | null = null;
   async function captured(): Promise<StateCapture> {
