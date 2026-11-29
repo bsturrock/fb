@@ -2,7 +2,9 @@
 // outside A and 2 m apart, both firing out at the snap at 3.3 s), on which the p55-p58 tests of the rip, the club, the
 // pace, the ride and the club's tracked defects (tests/block-defects.test.ts, their captures) are built. p60 put both
 // registered scenes on the wide start and the charge; these keep the tests on the set they were built on.
-import { contested, LATE_SLIDE_RIDE, MID_SLIDE_RIDE, NEWER_SET, type BlockMan, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
+import type { FixtureDef } from '../src/sim/fixture';
+import { blockScene, contested, LATE_SLIDE_RIDE, MID_SLIDE_RIDE, NEWER_SET, type BlockMan, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
+import { registered } from '../src/sim/fixtures';
 import { BLOCK_STRIKE_V5, GAZE_V1, HANDS_V10, LEAN_IN_V5, LEAN_IN_V6, withGaze } from '../src/sim/controllers/block';
 import { CONTEST_V2 } from '../src/sim/block-base';
 
@@ -43,3 +45,13 @@ export const CLUB_WIN_P58: BlockSceneOpts = {
   handFight: HANDS_V10,
   point: { x: 0, behindM: 6.4, space: MID_SLIDE_RIDE, roomM: 8 },
 };
+
+/**
+ * A capture taken on one of these scenes as registered p58-p59 (`<fixture>~p58@<tick>`): `asCaptured(cap, asP58)`, the
+ * scene as then registered (with the registry's layers, `registered`) in place of the definition `d` is of.
+ */
+export function asP58(d: FixtureDef): FixtureDef {
+  const o = d.id === 'BL-F15-rip' ? RIP_P58 : d.id === 'BL-F17-clubWin' ? CLUB_WIN_P58 : null;
+  if (!o) throw new Error(`asP58: ${d.id} was not moved by p60`);
+  return registered(blockScene(o));
+}

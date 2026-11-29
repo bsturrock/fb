@@ -15,7 +15,9 @@ applied one after another), the first whose profile ids are the capture's. A cap
 `asCaptured(cap, (d) => ({ ...d, legGuard: LEG_GUARD_V3 }))` for `--v3` (`flip8i` for `--flip8i`, and so on); a path the
 test resumes as a variant of the capture (resumeState's `variant`) is passed third, and no flip may change it. A twin is
 built from what it returns: `{ ...asCaptured(cap), legGuard }`. A new flip adds its `pre*` helper at the head of
-`BEFORE_FLIPS`, and every capture taken before it resumes as before, with no test re-pinned.
+`BEFORE_FLIPS`, and every capture taken before it resumes as before, with no test re-pinned. A scene a later step
+redefined keeps its earlier captures under a suffix naming the scene as it was: `~p58`, a BL scene as registered p58-p59
+(tests/rip-set-p58.ts), `asCaptured(cap, asP58)`.
 
 ## Capture
 

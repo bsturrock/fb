@@ -8,6 +8,7 @@ import { readdirSync } from 'node:fs';
 import type { FixtureDef } from '../src/sim/fixture';
 import { asCaptured, BEFORE_FLIPS, create, FIX, flip8i, preBornOverlap, preBalancedClear, preBraceV2, preBornSeparation, preBrace, preFallReact, preFlip, preForwardFall, preHipTwist, preHoldStill, preMetArmStay, prePalmLoad, preV3, preWrap, preWrapV2, preWrapV3, preWrapV4, preWrapV5, preWrapV7, preWrapV8, preWrapV9, preWrapV10, preWrapV11, preWrapV12, preWrapV13, preShoulderTwist, runSim, WRAP_V6_PRE_V10 } from './helpers';
 import { captureState, loadState, resumeState, STATE_FORMAT, type StateCapture } from './state';
+import { asP58 } from './rip-set-p58';
 import { ARM_G2, FALL_L4, FALL_L4_V2, FALL_REACT_V2, FALL_REACT_V3, HIP_STOPS_V2, JOINT_RANGE_V4, LEG_GUARD_V3, withForwardFall, withHipStops } from '../src/sim/profiles';
 import { WRAP_V11, WRAP_V12, WRAP_V12_AUTO, WRAP_V13, WRAP_V13_AUTO, WRAP_V7, WRAP_V8 } from '../src/sim/controllers/wrap';
 
@@ -145,6 +146,8 @@ describe('asCaptured: a capture\'s definition out of the flip chain', () => {
   /** How each stored capture was taken (scripts/capture-state.ts flags, read from its file name). */
   const takenAs = (file: string): { as?: (d: FixtureDef) => FixtureDef; variant?: string[] } => {
     if (/~flip8i/.test(file)) return { as: flip8i };
+    // (plan 16 p60: a BL scene as registered p58-p59, before p60 moved it)
+    if (/~p58/.test(file)) return { as: asP58 };
     if (/~hipsv2/.test(file)) return { as: (d) => ({ ...d, ragdoll: withHipStops(d.ragdoll!, HIP_STOPS_V2) }) };
     if (/~jrv4/.test(file)) return { as: (d) => ({ ...d, jointRange: JOINT_RANGE_V4 }) };
     // (before the solved impulse reading of rung 7c: tests/carried.test.ts resumes it under the solved reading)

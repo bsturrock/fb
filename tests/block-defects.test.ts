@@ -7,7 +7,8 @@ import type { FixtureDef } from '../src/sim/fixture';
 import { HANDS_V9, type BlockHandFight } from '../src/sim/controllers/block';
 import { BL_SCENES, blockScene, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
 import { registered } from '../src/sim/fixtures';
-import { CLUB_WIN_P58 } from './rip-set-p58';
+import { asP58, CLUB_WIN_P58 } from './rip-set-p58';
+import { asCaptured } from './runs';
 import type { Simulation } from '../src/sim/simulation';
 import { pace } from './runs';
 import { loadState, resumeState } from './state';
@@ -76,16 +77,18 @@ describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
     flip(await snapsEnd(await resumeState(cap, { def: withHands(HANDS_V9, F15), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.4));
   });
 
-  // WIND_UP_ELBOW_WHIP. BL-F17-clubWin (HANDS_V10): the club's wind-up goes from B's palm in front of his chest to 40 cm out
-  // beside his shoulder along the swipe's curve, which passes within about 22 cm of the shoulder; his arm folds and its
+  // WIND_UP_ELBOW_WHIP. BL-F17-clubWin as registered p58-p59 (HANDS_V10; tests/rip-set-p58.ts; p60 moved the scene to the
+  // wide start, where B's right shoulder turns at most 44 rad/s in the club, and BL-F15-rip's under 36: no registered
+  // scene reaches the whip now, the mechanism is unchanged, and this capture keeps it pinned): the club's wind-up goes
+  // from B's palm in front of his chest to 40 cm out beside his shoulder along the swipe's curve, which passes within about 22 cm of the shoulder; his arm folds and its
   // elbow swings round 0.40 m in one frame (his right shoulder 74 rad/s at 4.000 s, the visible meter's one supported snap
   // in the scene). The same whip in BL-F15-rip (0.26 m, 51 rad/s at 4.000 s) stays under the meter. Twin: the same state
   // (captured at 3.85 s, before the wind-up) under HANDS_V9, the rip's own chop (7 cm wound up, 0.07 s): his right
   // shoulder at most 35 rad/s, no snap. A fix, the wind-up swept round the shoulder (parked: its moved trajectories make a
   // man fall), takes it to 24 rad/s.
   it('WIND_UP_ELBOW_WHIP present (BL-F17-clubWin from 3.85 s): B\'s right shoulder snaps in the club\'s wind-up, not under HANDS_V9\'s chop (twin)', { timeout: 120000 }, async () => {
-    const cap = loadState('tests/data/state/BL-F17-clubWin@231.json.gz');
-    const on = await snaps(await resumeState(cap, { def: registered(blockScene(CLUB_WIN_P58)) }), 4.4);
+    const cap = loadState('tests/data/state/BL-F17-clubWin~p58@231.json.gz');
+    const on = await snaps(await resumeState(cap, { def: asCaptured(cap, asP58) }), 4.4);
     expect(on.filter((x) => x.includes('rightShoulder')).length).toBeGreaterThanOrEqual(1);
     expect(on.every((x) => Number(x.split(' ')[0]) > 3.95 && Number(x.split(' ')[0]) < 4.1)).toBe(true);
     const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9, CLUB_WIN_P58), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 4.4);
