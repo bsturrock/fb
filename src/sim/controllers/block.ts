@@ -1152,6 +1152,25 @@ export interface HandRip {
    * (`ripRunning`); absent, only once the rip lifted his man's arm
    */
   free?: true;
+  /** (p60) the dip before the arm (`RipDip`); absent, none (the body's own `dipDeg` alone, at the block's hinge pace) */
+  dip?: RipDip;
+}
+
+/**
+ * Plan 16 (p60, `HandRip.dip`): the dip before the rip arm (pass-rush film: the hips sink and the inside shoulder drops
+ * 15-40 cm toward the blocker's belt, the trunk 40-50 deg over, before the arm rises from the hip). As the hand loads (eased
+ * in over the load's time, `ripDipWeight`) his trunk is pitched to `trunkDeg` from upright (his lean as asked and his
+ * hinge together: the hinge the rest, in place of what his stance and `body.dipDeg` ask) and his hips `dropM` lower, the hinge's bounds raised
+ * to admit both and its path at `pace` (its speed and acceleration, and the drop's rate: a dip in the load's fraction of
+ * a second, where the block's own bounds take most of one); the drive waits until his body is tilted within `tolDeg` of
+ * `trunkDeg` as observed (`HandStep.ripDipped`), at most the load's close time. Held through the drive and the run past,
+ * back to none over the re-fit's path time from when the rip ended. The legs stay posed: the dip is hips and trunk.
+ */
+export interface RipDip {
+  trunkDeg: number;
+  dropM: number;
+  tolDeg: number;
+  pace: { rateDegPerS: number; accelDegPerS2: number; dropRateMps: number };
 }
 
 /** Plan 16 (p57, `HandRip.chop`): the arc a swipe goes along: a rip's chop its own when the rip has one, else the swipe's; (p58) a club's, the club's. */
@@ -1237,6 +1256,16 @@ export const HANDS_V10: BlockHandFight = {
  * at 5 m/s (V10's 4; at 6 the rusher outran the beaten man's ride before his hand was on him).
  */
 export const HANDS_V12: BlockHandFight = { ...HANDS_V10, id: 'hands-v12', rip: { ...HANDS_V10.rip!, run: { ...HANDS_V10.rip!.run, mps: 5 } } };
+
+/**
+ * Plan 16 (p60, `RipDip`): the first dip: the trunk 45 deg over (the film's 40-50) and the hips 10 cm down, the drive
+ * waiting until his body is tilted within 5 deg of it; the hinge at up to 180 deg/s and 1200 deg/s2 (the block's 120 and
+ * 300 took 0.6 s to pitch him 30 deg, so the dip arrived as the arm was up), the drop at up to 0.5 m/s.
+ */
+export const DIP_V1: RipDip = { trunkDeg: 45, dropM: 0.1, tolDeg: 5, pace: { rateDegPerS: 180, accelDegPerS2: 1200, dropRateMps: 0.5 } };
+
+/** Plan 16 (p60): HANDS_V12 with the dip before the rip arm (DIP_V1). */
+export const HANDS_V13: BlockHandFight = { ...HANDS_V12, id: 'hands-v13', rip: { ...HANDS_V12.rip!, dip: DIP_V1 } };
 
 /**
  * Plan 16 (p58): HANDS_V9 with the regain (`HandRegain`): after his man's rip is stopped, the hand it knocked back onto his
@@ -1466,6 +1495,22 @@ export function handsBody(F: BlockHandFight, hands: Partial<Record<ArmSide, Hand
   return out;
 }
 
+/**
+ * Plan 16 (p60, `HandRip.dip`): how far into the rip's dip his body is now (0-1): eased in over the rip's load, whole
+ * through its drive and run past, back to none over the re-fit's path time from when it ended. 0 without the dip.
+ */
+export function ripDipWeight(F: BlockHandFight, hands: Partial<Record<ArmSide, HandIntent>>, t: number): number {
+  if (!F.rip?.dip) return 0;
+  const back = F.refit?.path?.s ?? 0;
+  let w = 0;
+  for (const side of SIDES) {
+    const h = hands[side];
+    if (h?.doing === 'ripping' && h.rip) w = Math.max(w, h.rip.stage === 'load' ? easeMinJerk((t - h.rip.stageT) / F.rip.loadS) : 1);
+    else if (h?.rippedT !== undefined && back > 0 && t - h.rippedT < back) w = Math.max(w, 1 - easeMinJerk((t - h.rippedT) / back));
+  }
+  return w;
+}
+
 /** Plan 16 (p50): a block profile with the hand fight `H` (`handFight`), under an id that names it. */
 export const withHandFight = (p: BlockProfile, H: BlockHandFight): BlockProfile => ({ ...p, id: `${p.id}+${H.id}`, handFight: H });
 
@@ -1643,6 +1688,8 @@ export interface HandStep {
   /** loading, the point under his man's arm within the rip's reach of his shoulder; and his man square in front of him again (under `throwF` of half a man off) */
   ripReach?: boolean;
   ripSquare?: boolean;
+  /** (p60, `HandRip.dip`) loading, his body tilted within the dip's tolerance of its trunk pitch */
+  ripDipped?: boolean;
   passW?: Vec3;
   ripBack?: boolean;
   ripOn?: boolean;
@@ -1683,7 +1730,8 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
       return { doing: 'ripping', since: prev.since, ...keep, rip: { n: w.n, stage: 'run', stageT: t, clubT: H.clubHitT } };
     }
     if (w.stage === 'load') {
-      if (t - w.stageT < RR.loadS - 1e-9 || (!H?.ripReach && t - w.stageT < RR.loadS + RR.closeS - 1e-9)) return { doing: 'ripping', since: prev.since, ...keep, rip: w };
+      // (p60, `dip`: and until his trunk is down in the dip)
+      if (t - w.stageT < RR.loadS - 1e-9 || ((!H?.ripReach || (RR.dip && !H?.ripDipped)) && t - w.stageT < RR.loadS + RR.closeS - 1e-9)) return { doing: 'ripping', since: prev.since, ...keep, rip: w };
       // (square in front of him again as it would drive: not driven, the hand back on him)
       if (H?.ripSquare) return back();
       return { doing: 'ripping', since: prev.since, ...keep, rip: { n: w.n, stage: 'drive', stageT: t, ...(H?.palmL ? { fromL: H.palmL } : {}) } };
@@ -3151,11 +3199,11 @@ export class BlockController implements Controller {
    * past, whether his man is back in front of him (off his centre by less than `run.backF` of half a man; without the
    * pair's facts, at once); and whether his other hand is ripping.
    */
-  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn' | 'clubRun' | 'clubHitT'> {
+  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'ripDipped' | 'passW' | 'ripBack' | 'ripOn' | 'clubRun' | 'clubHitT'> {
     const RR = this.profile.handFight!.rip!;
     const reqs = (this.spec.request.rips ?? []).filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
     const n = prev?.rips ?? 0;
-    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn' | 'clubRun' | 'clubHitT'> = {};
+    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'ripDipped' | 'passW' | 'ripBack' | 'ripOn' | 'clubRun' | 'clubHitT'> = {};
     const mine = ctx.observed.block?.[ctx.self];
     const sp = mine?.target === this.spec.request.target ? mine.space : undefined;
     const SP = this.profile.space;
@@ -3173,6 +3221,9 @@ export class BlockController implements Controller {
       const p = this.ripPassW(ctx, side);
       const o = ctx.observed.arms[ctx.self]?.[side];
       if (p && o && len(sub(p, o.shoulderWorld)) <= RR.reachM) out.ripReach = true;
+      // (p60, `dip`: his body's tilt from upright as observed)
+      const me = ctx.observed.bodies[ctx.self];
+      if (RR.dip && me && (Math.acos(clamp(qRot(me.rotation, v3(0, 1, 0)).y, -1, 1)) * 180) / Math.PI >= RR.dip.trunkDeg - RR.dip.tolDeg) out.ripDipped = true;
     }
     if (prev?.doing === 'ripping' && prev.rip?.stage === 'drive') {
       const p = this.ripPassW(ctx, side);
@@ -3755,11 +3806,20 @@ export class BlockController implements Controller {
     const facing = HB ? add(scale(fd, Math.cos(rad(HB.turnDeg))), scale(leftOf, Math.sin(rad(HB.turnDeg)))) : fd;
     const leanV = HB ? add(scale(fd, rad(S.leanDeg)), scale(leftOf, -rad(HB.rollDeg))) : null;
     const runV = ripRun ? ripRunVelocity(HF!.rip!.run, SP!, me.position, him.position, R.point!, sp!.side) : null;
+    // (p60, `rip.dip`: the dip before the arm, his body tilted to the dip's (his lean as asked, the hinge the rest, in place
+    // of the hinge his stance and hands ask) and his hips down, at its pace)
+    const DP = HF?.rip?.dip;
+    const dw = DP && handIntents ? ripDipWeight(HF!, handIntents, ctx.t) : 0;
+    const hingeDeg0 = HB ? hinged + HB.dipDeg : hinged;
+    const hingeDeg = dw > 0 ? hingeDeg0 + dw * (Math.max(0, DP!.trunkDeg - (leanV ? (len(leanV) * 180) / Math.PI : S.leanDeg)) - hingeDeg0) : hingeDeg0;
+    const dropM = dw > 0 ? S.dropM + dw * DP!.dropM : S.dropM;
+    const HL0 = fire ? { ...P.hinge, ...fire.pace } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } : PR ? { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : undefined;
+    const HL = dw > 0 ? { ...(HL0 ?? P.hinge), rateDegPerS: DP!.pace.rateDegPerS, accelDegPerS2: DP!.pace.accelDegPerS2, dropRateMps: DP!.pace.dropRateMps, maxDeg: Math.max((HL0 ?? P.hinge).maxDeg, hingeDeg), maxDropM: Math.max((HL0 ?? P.hinge).maxDropM, dropM) } : HL0;
     return {
       locomotion: { desiredVelocityWorld: (runV && BO ? scale(runV, 1 - outW) : runV) ?? vel, desiredFacingWorld: facing, effort: runV || charge ? 1 : effort, yawEffort: 1, stance },
       arms,
-      posture: { leanDirWorld: leanV ? norm(leanV, fd) : fd, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
-      block: { request: BO ? { ...R, effort } : { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } } : PR ? { hinge: { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } } : {}), ...(SET ? { set: true as const, ...(SET.kick ? { kick: { stepM: SET.kick.stepM, stepS: SET.kick.stepS } } : {}) } : {}) },
+      posture: { leanDirWorld: leanV ? norm(leanV, fd) : fd, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(hingeDeg), dropM }, ...(gaze ? { gaze } : {}) },
+      block: { request: BO ? { ...R, effort } : { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(HL ? { hinge: HL } : {}), ...(SET ? { set: true as const, ...(SET.kick ? { kick: { stepM: SET.kick.stepM, stepS: SET.kick.stepS } } : {}) } : {}) },
       debug: { phase: `block:${phase}`, gap, along, hands, ...(K ? { punch: pu?.phase ?? null, reachM } : {}), ...(fire ? { fire: true } : {}), ...(P.lanes ? { lane: lane ?? null } : {}), ...(U ? { under: uw } : {}) },
     };
   }
