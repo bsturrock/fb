@@ -4,7 +4,7 @@
 // ragdoll and the family base profiles); `registered` (fixtures/index.ts) names the layers the family takes on top.
 // A is at -z facing +z, B at +z facing -z (B's lateral offset on world x).
 import type { FixtureDef, PlayerSetup } from '../fixture';
-import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V8, withSpace, SPACE_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
+import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V9, withSpace, SPACE_V1, SPACE_V2, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
 import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, withOverSet, type BlockContest } from '../block-base';
 import { PALM_PUSH_V1, withUpperArmClearance, type PalmPushProfile } from '../profiles';
 import { v3 } from '../vec';
@@ -129,7 +129,8 @@ export interface BlockSceneOpts {
    * Plan 16 (p55): space (`BlockRequest.point`, `BlockProfile.space`, `withSpace`): both men's point, `behindM` behind A's
    * start (the offense man's, along his facing) and `x` across; the space given (default SPACE_V1).
    */
-  point?: { x: number; behindM: number; space?: BlockSpace };
+  /** (p57) `roomM`: the area this far past the point (m; absent 3): room for a rusher running on through it to stop */
+  point?: { x: number; behindM: number; space?: BlockSpace; roomM?: number };
 }
 
 /** Plan 16 (p47): the BL palms' slide (`PalmPushProfile.slide`): 1 m/s (a palm landed 8-11 cm under its aim is there in 0.1 s), off the face past 5 mm. */
@@ -248,8 +249,9 @@ export function blockScene(o: BlockSceneOpts, base: FixtureDef = source()): Fixt
     armProfile: { ...base.armProfile!, id: `${base.armProfile!.id}+palm-push-block${palmWidenDeg(o) > 0 ? `+wider${Math.round(palmWidenDeg(o) * 10) / 10}` : ''}${o.seat ? '+seat' : ''}${o.upperArm ? '+own-body-keeps' : ''}${o.stanceCone ? `+stance-cone${setTrunkOf(o)}` : ''}${o.shoulderTops ? `+band-top${SHOULDER_TOPS_HIGH_M}` : ''}${o.foldKeeps ? `+fold-keeps${FOLD_KEEPS_DEG}` : ''}${o.palmSlide ? `+slide${PALM_SLIDE.mps}` : ''}${o.outsideOnArm ? '+on-arm' : ''}`, palmPush: palmPushOf(o) },
     ...(o.upperArm ? { selfClearance: withUpperArmClearance(rest.selfClearance!) } : {}),
     durationS: o.durationS,
-    // (p55: a point behind the blocker, the area long enough past it for the rusher's stop there)
-    area: { halfX: 8, halfZ: o.point ? Math.max(8, (o.sepM ?? 1.1) / 2 + o.point.behindM + 3) : 8 },
+    // (p55: a point behind the blocker, the area long enough past it for the rusher's stop there; p57, `roomM`: or for his
+    // stop running on through it)
+    area: { halfX: 8, halfZ: o.point ? Math.max(8, (o.sepM ?? 1.1) / 2 + o.point.behindM + (o.point.roomM ?? 3)) : 8 },
     focus: { A: 'B', B: 'A' },
     players: [man('A', o, o.A, D, base), man('B', o, o.B, D, base)],
   };
@@ -300,6 +302,10 @@ const runningIn = (m: BlockMan, fromS: number): BlockMan => ({ ...m, profile: wi
 export const LATE_SLIDE: BlockSpace = { ...SPACE_V1, id: 'space-late-slide', slide: { ...SPACE_V1.slide, maxMps: 0.4 } };
 /** Plan 16 (p55): LATE_SLIDE, but the blocker reads a rip: once his man has begun one, his slide up to SPACE_V1's (2 m/s). */
 export const LATE_READS_RIP: BlockSpace = { ...LATE_SLIDE, id: 'space-late-reads-rip', slide: { ...LATE_SLIDE.slide, recoverMps: SPACE_V1.slide.maxMps } };
+/** Plan 16 (p57): LATE_SLIDE at the film's pace (SPACE_V2: the edge a man off, the run on through the point at 6 m/s, the block over once he is past). */
+export const LATE_SLIDE_V2: BlockSpace = { ...SPACE_V2, id: 'space-v2-late-slide', slide: { ...SPACE_V2.slide, maxMps: 0.4 } };
+/** Plan 16 (p57): LATE_READS_RIP at the film's pace (on SPACE_V2). */
+export const LATE_READS_RIP_V2: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-late-reads-rip', slide: { ...LATE_SLIDE_V2.slide, recoverMps: SPACE_V2.slide.maxMps } };
 
 /**
  * Plan 16 (p49): the set the newer scenes run (BL-F9-threePoint, BL-F10-twoPointVsThree, BL-F11-runIn: every flag of p44 to
@@ -429,29 +435,33 @@ export const BL_SCENES: BlockSceneOpts[] = [
   },
   {
     id: 'BL-F15-rip',
-    title: "Rip, the slide late: the edge rush's set (A holds at 0.5, B rushes at 0.6 shaded 0.35 m to A's outside, the snap at 3.3 s, the point 6.4 m behind A; 10 s) on HANDS_V8, A's slide held to 0.4 m/s (LATE_SLIDE), so B gets half a man outside him; at 4.6 s B's right chops A's left arm and B dips his left shoulder, turns the corner and rips his left up through A's left armpit, lifting the arm, and runs past A to the point (p55)",
+    title: "Rip, the slide late, at the film's pace: the edge rush's set (A holds at 0.5, B rushes at 0.6 shaded 0.35 m to A's outside, the snap at 3.3 s, the point 6.4 m behind A; 10 s) on HANDS_V9, A's slide held to 0.4 m/s (LATE_SLIDE_V2), so B gets a man outside him; at 4.0 s, 0.23 s after the palms land, B's right clubs A's left arm (0.13 s to the hit) and B dips his left shoulder and runs the corner at 4 m/s, rips his left up through A's left armpit, lifting the arm, is past at 4.65 s and runs on at up to 6 m/s through the point (5.65 s) and on, braking; A beaten holds where he is (p57; p55 at 4.6 s, past 6.2 s, the point 8.05 s)",
     A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3),
-    B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.6, hand: 'left' }] },
+    B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.0, hand: 'left' }] },
     sepM: 2,
     offsetX: 0.35,
     durationS: 10,
     ...NEWER_SET,
     toeOut: true,
-    handFight: HANDS_V8,
-    point: { x: 0, behindM: 6.4, space: LATE_SLIDE },
+    // (p57, at the film's pace: HANDS_V9's quick club and free corner, SPACE_V2's edge a man off and run on through the
+    // point, the rip at 4.0 s, 0.23 s after the palms first land; p55: HANDS_V8 and LATE_SLIDE, the rip at 4.6 s)
+    handFight: HANDS_V9,
+    // (the area 8 m past the point: he arrives at 6 m/s and runs on through it braking)
+    point: { x: 0, behindM: 6.4, space: LATE_SLIDE_V2, roomM: 8 },
   },
   {
     id: 'BL-F16-ripStopped',
-    title: "Rip, stopped: BL-F15's rip against a blocker who reads it (LATE_READS_RIP: A's slide late, 0.4 m/s, until B begins the rip, then up to 2 m/s; 8 s); at 4.6 s, half a man outside, B chops A's left arm and dips to rip, but A slides back in front of him as he loads, so the rip is given up undriven; A's chopped hand is back on B and A stays in front of him (p55)",
+    title: "Rip, stopped, at the film's pace: BL-F15's rip against a blocker who reads it (LATE_READS_RIP_V2: A's slide late, 0.4 m/s, until B begins the rip, then up to 2 m/s; 8 s); at 4.0 s B clubs A's left arm and dips to rip, but A slides back across him as he loads and the rip is driven into nothing under A's arm and given up; A stays in front of him (p57; p55 at 4.6 s, given up undriven)",
     A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3),
-    B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.6, hand: 'left' }] },
+    B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.0, hand: 'left' }] },
     sepM: 2,
     offsetX: 0.35,
     durationS: 8,
     ...NEWER_SET,
     toeOut: true,
-    handFight: HANDS_V8,
-    point: { x: 0, behindM: 6.4, space: LATE_READS_RIP },
+    // (p57: BL-F15's rusher at the film's pace against LATE_READS_RIP on SPACE_V2; p55: HANDS_V8, the rip at 4.6 s)
+    handFight: HANDS_V9,
+    point: { x: 0, behindM: 6.4, space: LATE_READS_RIP_V2 },
   },
 ];
 

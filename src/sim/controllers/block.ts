@@ -3274,7 +3274,7 @@ export class BlockController implements Controller {
   /**
    * Plan 16 (p55, `BlockSpace.run`): the rusher past the blocker or free of him runs to the point and stops there, facing
    * his way (p57, `run.through`: on a runner's curve at full speed and on through it, braking, his facing his way and held
-   * once there), in his block's stance, his hands at the ready point (every push ends); he still asks to block (his engaged
+   * once there, his arms the run's swing), in his block's stance, his hands at the ready point (every push ends); he still asks to block (his engaged
    * state and the rep go on), but nothing turns him back to his man.
    */
   private toPoint(S: BlockSpace, point: Vec3, me: ControllerContext['observed']['bodies'][string], myBody: BodyProfile, sp?: SpaceState, t = 0): PlayerIntent {
@@ -3288,7 +3288,8 @@ export class BlockController implements Controller {
     if (T && !on) this.lastFacing = norm(v, this.lastFacing);
     return {
       locomotion: { desiredVelocityWorld: v, desiredFacingWorld: this.lastFacing, effort: 1, yawEffort: 1, stance: this.stanceRequest(P.stance) },
-      arms: this.readyArms(me, myBody),
+      // (p57, `run.through`: running, his arms the run's own swing, not held up at the ready)
+      arms: T ? { left: { action: 'rest', targetWorld: v3() }, right: { action: 'rest', targetWorld: v3() } } : this.readyArms(me, myBody),
       posture: { leanDirWorld: this.lastFacing, leanRad: rad(P.stance.leanDeg), hinge: { rad: rad(P.stance.hingeDeg), dropM: P.stance.dropM } },
       block: { request: { ...this.spec.request }, profile: P },
       debug: { phase: 'block:toPoint', toPointM: len(horiz(sub(point, me.position))) },
