@@ -518,6 +518,33 @@ export interface BlockHandFight {
   sides?: HandSides;
   /** Plan 16 (p55): the rip (`HandRip`, asked by `BlockRequest.rips`); absent, none. */
   rip?: HandRip;
+  /** Plan 16 (p58): a rip's chop is a club (`HandClub`), and how a club knocks this man; absent, the chop as the rip's own (`HandRip.chop`). */
+  club?: HandClub;
+}
+
+/**
+ * Plan 16 (p58), the club (`BlockHandFight.club`; user, 2026-11-29, after the lab: "a wide swipe or punch that knocks the
+ * lineman to the side, and should read as one"). A rip's chop (the other hand's swipe at the rip's time, `HandRip`) is a
+ * club, along its own arc (`arc`, a `SwipeArc`): the wind-up out wide of his own shoulder and up, as a hook is cocked,
+ * begun `leadS` before the rip's time (during the approach: the size is in the wind-up, so the hit still comes quickly);
+ * the sweep through the point `upperF` of the way from his man's shoulder to his elbow on that side (his near arm by the
+ * elbow), and the follow-through across his own body; his trunk in it (`swing`, as `HandBody.swing`). It meets that arm
+ * when his palm's ball or his forearm comes within `hitTolM` of its upper arm or forearm as shown, whether that hand was on
+ * him or not, and that is the hit: for `shove.s` from it the simulation pushes his man `shove.n` N across the line between
+ * the two men toward the club's way (the knock's line, its part across that line) and him as much back, read before any
+ * motor (the pair does not depend on the players' order). The man struck, by his own profile's `struck`: his struck hand carried
+ * `carryM` along the knock's line over `carryS` as a struck thing is (`HandKnock.carry`), then re-fitted; his struck
+ * shoulder knocked forward `turnDeg` and down `rollDeg` (his body leaned to that side) as it is carried, held to `holdS`
+ * from the hit, then back to none over `backS` (what is asked of his facing and lean, as `HandBody.knock`).
+ */
+export interface HandClub {
+  arc: SwipeArc;
+  upperF: number;
+  leadS: number;
+  hitTolM: number;
+  swing: HandBody['swing'];
+  shove: { n: number; s: number };
+  struck: { carryM: number; carryS: number; turnDeg: number; rollDeg: number; holdS: number; backS: number };
 }
 
 /**
@@ -910,8 +937,8 @@ export interface HandRip {
   free?: true;
 }
 
-/** Plan 16 (p57, `HandRip.chop`): the arc a swipe goes along: a rip's chop its own when the rip has one, else the swipe's. */
-export const arcOf = (F: BlockHandFight | undefined, w: { chop?: true } | undefined): SwipeArc | undefined => (w?.chop && F?.rip?.chop ? F.rip.chop : F?.swipe?.arc);
+/** Plan 16 (p57, `HandRip.chop`): the arc a swipe goes along: a rip's chop its own when the rip has one, else the swipe's; (p58) a club's, the club's. */
+export const arcOf = (F: BlockHandFight | undefined, w: { chop?: true; club?: true } | undefined): SwipeArc | undefined => (w?.club && F?.club ? F.club.arc : w?.chop && F?.rip?.chop ? F.rip.chop : F?.swipe?.arc);
 
 /**
  * Plan 16 (p55): HANDS_V7 with the rip (`HandRip`): the hand dropped in 0.16 s to 45 cm under the shoulder, 8 cm ahead,
@@ -961,6 +988,30 @@ export const HANDS_V9: BlockHandFight = {
     body: { dipDeg: 25, rollDeg: 15, turnDeg: 14 },
     chop: { ...HANDS_V4.swipe!.arc!, windS: 0.07, windUpM: 0.12, chopS: 0.12, mps: 12 },
     free: true,
+  },
+};
+
+/**
+ * Plan 16 (p58): HANDS_V9 with the rip's chop a club (`HandClub`; user, 2026-11-29: the club too small, the arm does not
+ * get out). Wound up from 0.1 s before the rip's time in 0.16 s to 40 cm out from his shoulder, 14 cm over it and 4 cm
+ * behind it; swept in 0.22 s through his man's upper arm 75 % of the way to the elbow (8 cm off it on the side it comes
+ * from) to 32 cm under his shoulder, 22 cm across his body and 34 cm ahead, at up to 14 m/s; his swinging shoulder 18 deg
+ * back, then 6 deg through, his trunk 4 deg over and 4 deg to that side (24 deg through or 6 deg over, with the rip's dip
+ * after it, pitched the rusher over as he ran free: BL-F15, 4.7-5.4 s); met within 3 cm, 600 N across the line on his
+ * man for 0.12 s (a blow of 72 N s, an arm and a turning trunk at 8-10 m/s). The man struck: the hand carried 45 cm over
+ * 0.2 s, the struck shoulder 30 deg forward and 8 deg down, held to 0.3 s, back over 0.45 s.
+ */
+export const HANDS_V10: BlockHandFight = {
+  ...HANDS_V9,
+  id: 'hands-v10',
+  club: {
+    arc: { ...HANDS_V9.rip!.chop!, windS: 0.16, windUpM: 0.14, windFwdM: -0.04, windOutM: 0.4, liftM: 0.04, chopS: 0.22, thruDownM: 0.32, thruOutM: -0.22, thruFwdM: 0.34, mps: 14, skimM: 0.08 },
+    upperF: 0.75,
+    leadS: 0.1,
+    hitTolM: 0.03,
+    swing: { backDeg: 18, thruDeg: 6, dipDeg: 4, rollDeg: 4 },
+    shove: { n: 600, s: 0.12 },
+    struck: { carryM: 0.45, carryS: 0.2, turnDeg: 30, rollDeg: 8, holdS: 0.3, backS: 0.45 },
   },
 };
 
@@ -1114,17 +1165,26 @@ export function handsBody(F: BlockHandFight, hands: Partial<Record<ArmSide, Hand
     // the hand meets his man's arm), held to the chop's end, then back to none
     const A = arcOf(F, h?.swipe);
     if (A && h?.doing === 'swiping' && h.swipe) {
+      // (p58: a club's swing its own)
+      const Ws = h.swipe.club && F.club ? F.club.swing : W;
       const s = t - h.since;
       const tb = A.windS / 2;
       const e = s < tb ? 0 : easeMinJerk((s - tb) / (A.windS / 2 + A.chopS / 2));
-      out.turnDeg += sg * (s < tb ? -W.backDeg * easeMinJerk(s / tb) : -W.backDeg + (W.backDeg + W.thruDeg) * e);
-      out.dipDeg += W.dipDeg * e;
-      out.rollDeg += sg * W.rollDeg * e;
+      out.turnDeg += sg * (s < tb ? -Ws.backDeg * easeMinJerk(s / tb) : -Ws.backDeg + (Ws.backDeg + Ws.thruDeg) * e);
+      out.dipDeg += Ws.dipDeg * e;
+      out.rollDeg += sg * Ws.rollDeg * e;
     } else if (h?.swungT !== undefined && back > 0 && t - h.swungT < back) {
       const r = 1 - easeMinJerk((t - h.swungT) / back);
       out.turnDeg += sg * W.thruDeg * r;
       out.dipDeg += W.dipDeg * r;
       out.rollDeg += sg * W.rollDeg * r;
+    } else if (F.club && h?.clubbedT !== undefined && back > 0 && t - h.clubbedT < back) {
+      // (p58, a club's swing, back to none the same way)
+      const Wc = F.club.swing;
+      const r = 1 - easeMinJerk((t - h.clubbedT) / back);
+      out.turnDeg += sg * Wc.thruDeg * r;
+      out.dipDeg += Wc.dipDeg * r;
+      out.rollDeg += sg * Wc.rollDeg * r;
     }
     // (p52, the re-punch: the shoulder back and the trunk over as the hand loads, then through as it punches and up out
     // of the dip; back to none from when it landed)
@@ -1158,7 +1218,15 @@ export function handsBody(F: BlockHandFight, hands: Partial<Record<ArmSide, Hand
     }
     // the knock: into the side it left, as the hand is carried, then back to none
     const k = was?.[side]?.knock;
-    if (k?.ended && F.knock && t >= k.t) {
+    // (p58, a club: the struck shoulder knocked forward and down as the hand is carried, held, then back to none, whether
+    // that hand pushed or not)
+    const KC = F.club?.struck;
+    if (k?.club && KC) {
+      const s = t - k.t;
+      const c = s < 0 ? 0 : s < KC.carryS ? 1 - (1 - s / KC.carryS) ** 3 : s < KC.holdS ? 1 : 1 - easeMinJerk((s - KC.holdS) / KC.backS);
+      out.turnDeg += sg * KC.turnDeg * c;
+      out.rollDeg += sg * KC.rollDeg * c;
+    } else if (k?.ended && F.knock && t >= k.t) {
       const u = (t - k.t) / F.knock.s;
       const c = u < 1 ? 1 - (1 - u) ** 3 : back > 0 ? 1 - easeMinJerk((t - k.t - F.knock.s) / back) : 0;
       out.turnDeg += sg * Bd.knock.turnDeg * c;
@@ -1225,6 +1293,8 @@ export interface HandKnockFact {
   wash?: true;
   /** Plan 16 (p55): a rip's lift (`HandRip`), which opens nothing either; absent, not one. */
   lift?: true;
+  /** Plan 16 (p58): a club's knock (`HandClub`): its shove and the struck man's body; absent, not one. */
+  club?: true;
   /** Plan 16 (p53, a hand fight with sides): the elbow pole a washed arm's pose had at the wash (owner-local), its carry's elbow turned from it; absent, from the inside lane's (p52's). */
   poleL?: Vec3;
 }
@@ -1252,6 +1322,8 @@ export interface HandIntent {
   rips?: number;
   rip?: HandRipState;
   rippedT?: number;
+  /** Plan 16 (p58, `HandClub`): when his last club's chop ended (s; with `HandBody`), kept from then, as `swungT` for a swipe. */
+  clubbedT?: number;
 }
 
 /**
@@ -1299,6 +1371,8 @@ export interface HandSwipeState {
   hitOnW?: Vec3;
   /** Plan 16 (p57, `HandRip.chop`): a rip's chop, along the rip's own arc (set only when the rip has one) */
   chop?: true;
+  /** Plan 16 (p58, `HandClub`): a rip's chop that is a club (set only under a hand fight with one) */
+  club?: true;
 }
 
 /**
@@ -1308,7 +1382,7 @@ export interface HandSwipeState {
  */
 export interface HandStep {
   fight: BlockHandFight;
-  due?: { n: number; at: ArmSide; chop?: true };
+  due?: { n: number; at: ArmSide; chop?: true; club?: true };
   raiseLeftM?: number;
   chopLeftM?: number;
   throughW?: Vec3;
@@ -1335,12 +1409,13 @@ export interface HandStep {
  * undefined: none yet) and his punch now: striking while his punch is in its strike, else home. `since` is when it began.
  */
 export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchState | undefined, t: number, H?: HandStep): HandIntent {
-  const keep = { ...(prev?.swipes ? { swipes: prev.swipes } : {}), ...(prev?.knockT !== undefined ? { knockT: prev.knockT } : {}), ...(prev?.swungT !== undefined ? { swungT: prev.swungT } : {}), ...(prev?.rePunches ? { rePunches: prev.rePunches } : {}), ...(prev?.punchedT !== undefined ? { punchedT: prev.punchedT } : {}), ...(prev?.rips ? { rips: prev.rips } : {}), ...(prev?.rippedT !== undefined ? { rippedT: prev.rippedT } : {}) };
+  const keep = { ...(prev?.swipes ? { swipes: prev.swipes } : {}), ...(prev?.knockT !== undefined ? { knockT: prev.knockT } : {}), ...(prev?.swungT !== undefined ? { swungT: prev.swungT } : {}), ...(prev?.rePunches ? { rePunches: prev.rePunches } : {}), ...(prev?.punchedT !== undefined ? { punchedT: prev.punchedT } : {}), ...(prev?.rips ? { rips: prev.rips } : {}), ...(prev?.rippedT !== undefined ? { rippedT: prev.rippedT } : {}), ...(prev?.clubbedT !== undefined ? { clubbedT: prev.clubbedT } : {}) };
   const F = H?.fight;
   const was = prev as HandState | undefined;
   // (p50: knocked, by a knock his state has that he has not taken yet, then for the knock's time)
   if (F?.knock && was?.knock && was.knock.t > (prev?.knockT ?? -Infinity)) return { doing: 'knocked', since: was.knock.t, ...keep, knockT: was.knock.t };
-  if (F?.knock && prev?.doing === 'knocked' && t - prev.since < F.knock.s - 1e-9) return { doing: 'knocked', since: prev.since, ...keep };
+  // (p58, a club's knock: for its carry's time)
+  if (F?.knock && prev?.doing === 'knocked' && t - prev.since < (was?.knock?.club && F.club ? F.club.struck.carryS : F.knock.s) - 1e-9) return { doing: 'knocked', since: prev.since, ...keep };
   // (p50, `refit`: its knock over, straight back on; on him, or past the re-fit's time, at home; p51, `refit.path`: from
   // where the hand is as it begins)
   if (F?.refit && prev?.doing === 'knocked') return { doing: 'refitting', since: t, ...keep, ...(F.refit.path && H?.palmL ? { fromL: H.palmL } : {}) };
@@ -1391,12 +1466,12 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
     // back on him along the re-fit's path, or at home)
     const w = prev.swipe;
     const A = arcOf(F, w)!;
-    if (w.stage === 'raise') return { doing: 'swiping', since: prev.since, ...keep, swipe: t - w.stageT >= A.windS - 1e-9 ? { n: w.n, at: w.at, stage: 'chop', stageT: t, ...(H?.throughW ? { throughW: H.throughW } : {}), ...(w.chop ? { chop: true as const } : {}) } : w };
+    if (w.stage === 'raise') return { doing: 'swiping', since: prev.since, ...keep, swipe: t - w.stageT >= A.windS - 1e-9 ? { n: w.n, at: w.at, stage: 'chop', stageT: t, ...(H?.throughW ? { throughW: H.throughW } : {}), ...(w.chop ? { chop: true as const } : {}), ...(w.club ? { club: true as const } : {}) } : w };
     const met = was?.hit !== undefined && was.hit >= prev.since;
     const sw = met && !w.hitOnW && H?.onW ? { ...w, hitOnW: H.onW } : w;
     if (t - w.stageT < A.chopS - 1e-9) return { doing: 'swiping', since: prev.since, ...keep, swipe: sw };
-    // (p51, `body`: when it ended, for the body's way back)
-    const swung = F!.body ? { swungT: t } : {};
+    // (p51, `body`: when it ended, for the body's way back; p58, a club's as its own)
+    const swung = F!.body ? (w.club ? { clubbedT: t } : { swungT: t }) : {};
     if (F!.refit?.path && !H?.ripOn) return { doing: 'refitting', since: t, ...keep, ...swung, ...(H?.palmL ? { fromL: H.palmL } : {}) };
     const doing: HandDoing = pu?.phase === 'strike' ? 'striking' : 'home';
     return { doing, since: t, ...keep, ...swung };
@@ -1409,7 +1484,7 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
     const met = was?.hit !== undefined && was.hit >= prev.since;
     const ride = met && !w.rideW && H!.rideW ? { ...w, rideW: H!.rideW } : w;
     if (!((!met && (H!.chopLeftM ?? Infinity) <= S.tolM) || t - w.stageT >= S.chopS - 1e-9)) return { doing: 'swiping', since: prev.since, ...keep, swipe: ride };
-  } else if (S && H?.due) return { doing: 'swiping', since: t, ...keep, swipes: H.due.n + 1, swipe: { n: H.due.n, at: H.due.at, stage: 'raise', stageT: t, ...(S.arc && H.palmL ? { fromL: H.palmL } : {}), ...(H.due.chop && F?.rip?.chop ? { chop: true as const } : {}) } };
+  } else if (S && H?.due) return { doing: 'swiping', since: t, ...keep, swipes: H.due.n + 1, swipe: { n: H.due.n, at: H.due.at, stage: 'raise', stageT: t, ...(S.arc && H.palmL ? { fromL: H.palmL } : {}), ...(H.due.chop && F?.rip?.chop ? { chop: true as const } : {}), ...(H.due.club && F?.club ? { club: true as const } : {}) } };
   const doing: HandDoing = pu?.phase === 'strike' ? 'striking' : 'home';
   return { doing, since: prev && prev.doing === doing ? prev.since : t, ...keep };
 }
@@ -2750,13 +2825,14 @@ export class BlockController implements Controller {
     const rr = F.rip ? this.ripStep(ctx, side, prev, free) : {};
     if (!S) return nextHand(prev, pu, ctx.t, { fight: F, ...(palmL ? { palmL } : {}), ...rp, ...rr });
     // (p55: a rip's chop, the other hand's swipe at the arm across from it, as a swipe asked at the rip's time)
-    const chops: (SwipeRequest & { chop?: true })[] = F.rip ? (R.rips ?? []).map((r) => ({ atS: r.atS, hand: r.hand === 'right' ? 'left' : 'right', ...(F.rip!.chop ? { chop: true as const } : {}) })) : [];
-    const mineReq: (SwipeRequest & { chop?: true })[] = [...(R.swipes ?? []), ...chops].filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
+    // (p58, `club`: the chop a club, its wind-up begun its lead before the rip's time)
+    const chops: (SwipeRequest & { chop?: true; club?: true })[] = F.rip ? (R.rips ?? []).map((r) => ({ atS: r.atS - (F.club?.leadS ?? 0), hand: r.hand === 'right' ? 'left' : 'right', ...(F.rip!.chop ? { chop: true as const } : {}), ...(F.club ? { club: true as const } : {}) })) : [];
+    const mineReq: (SwipeRequest & { chop?: true; club?: true })[] = [...(R.swipes ?? []), ...chops].filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
     const n = prev?.swipes ?? 0;
     const req = mineReq[n];
-    const due = req && free && ctx.t + 1e-9 >= req.atS ? { n, at: req.at ?? (side === 'right' ? 'left' : 'right'), ...(req.chop ? { chop: true as const } : {}) } : undefined;
+    const due = req && free && ctx.t + 1e-9 >= req.atS ? { n, at: req.at ?? (side === 'right' ? 'left' : 'right'), ...(req.chop ? { chop: true as const } : {}), ...(req.club ? { club: true as const } : {}) } : undefined;
     const w = prev?.doing === 'swiping' ? prev.swipe : undefined;
-    const pts = w ? this.swipePoints(ctx, w.at, dir, mine, his) : null;
+    const pts = w ? this.swipePoints(ctx, w.at, dir, mine, his, w.club) : null;
     // (p51, `arc`: the chop's line, for the knock it gives, is toward the follow-through's end)
     const Aw = arcOf(F, w);
     const through = Aw && L ? arcThrough(L, Aw) : pts?.through;
@@ -2931,20 +3007,22 @@ export class BlockController implements Controller {
       return curveAt(P0, add(scale(add(P0, W), 0.5), v3(0, A.liftM, 0)), W, easeMinJerk((ctx.t - w.stageT) / A.windS));
     }
     const T = arcThrough(L, A);
-    const C0 = w.hitOnW ?? this.swipePoints(ctx, w.at, dir, mine, his)?.on;
+    const C0 = w.hitOnW ?? this.swipePoints(ctx, w.at, dir, mine, his, w.club)?.on;
     const C = C0 ? addScaled(C0, norm(sub(W, C0), v3(0, 1, 0)), A.skimM) : null;
     return curveAt(W, C ? curveThrough(W, C, T) : scale(add(W, T), 0.5), T, easeMinJerk((ctx.t - w.stageT) / A.chopS));
   }
 
   /**
    * Plan 16 (p50, `HandSwipe`): the swipe's points on his man's arm `at` as observed: over its forearm's point and out
-   * from between the two men (the raise), and under and out of it (the chop's end). Null: that arm unobserved.
+   * from between the two men (the raise), and under and out of it (the chop's end). Null: that arm unobserved. (p58)
+   * `club`: the point the club's (`HandClub.upperF` along his upper arm).
    */
-  private swipePoints(ctx: ControllerContext, at: ArmSide, dir: Vec3, mine: Vec3, his: Vec3): { on: Vec3; above: Vec3; through: Vec3 } | null {
+  private swipePoints(ctx: ControllerContext, at: ArmSide, dir: Vec3, mine: Vec3, his: Vec3, club?: true): { on: Vec3; above: Vec3; through: Vec3 } | null {
     const S = this.profile.handFight!.swipe!;
+    const C = club ? this.profile.handFight!.club : undefined;
     const a = ctx.observed.arms[this.spec.request.target]?.[at];
     if (!a) return null;
-    const f = addScaled(a.elbowWorld, sub(a.wristWorld, a.elbowWorld), S.alongF);
+    const f = C ? addScaled(a.shoulderWorld, sub(a.elbowWorld, a.shoulderWorld), C.upperF) : addScaled(a.elbowWorld, sub(a.wristWorld, a.elbowWorld), S.alongF);
     const lat = v3(dir.z, 0, -dir.x);
     const mid = scale(add(mine, his), 0.5);
     const off = dot(sub(f, mid), lat);
@@ -2961,10 +3039,12 @@ export class BlockController implements Controller {
     if (hi.doing === 'knocked') {
       const k = prev?.knock;
       if (!k || !F.knock) return null;
-      const end = addScaled(addScaled(k.palmW, k.dirW, F.knock.m), dir, -(F.knock.offM ?? 0));
+      // (p58, a club's knock: carried its own way)
+      const KC = k.club ? F.club?.struck : undefined;
+      const end = addScaled(addScaled(k.palmW, k.dirW, KC ? KC.carryM : F.knock.m), dir, -(F.knock.offM ?? 0));
       // (p51, `carry`: on the way there, fastest as it is struck)
       if (!F.knock.carry) return end;
-      const u = clamp((ctx.t - k.t) / F.knock.s, 0, 1);
+      const u = clamp((ctx.t - k.t) / (KC ? KC.carryS : F.knock.s), 0, 1);
       return add(k.palmW, scale(sub(end, k.palmW), 1 - (1 - u) ** 3));
     }
     const w = hi.swipe;

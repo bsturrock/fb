@@ -61,6 +61,29 @@ export function applyMotors(host: MotorHost, snap: Snapshot): void {
     pl.proxy.body.addForce(scale(ride.forceWorld, -1), true);
     rides.set(tid, add(rides.get(tid) ?? v3(), ride.forceWorld));
   }
+  // (p58, the club: for its shove's time from the hit, its push on the man struck across the line between the two men
+  // toward the club's way, and as much back on the man who struck; read before any motor, so it does not depend on the
+  // players' order)
+  for (const pl of host.players) {
+    const H = pl.block?.hands;
+    if (!H || pl.rag || pl.controlMode !== 'supported') continue;
+    for (const side of ['left', 'right'] as const) {
+      const k = H[side].knock;
+      if (!k?.club) continue;
+      const by = host.players.find((o) => o.id === k.by);
+      const C = by?.intent.block?.profile.handFight?.club;
+      if (!by || !C || by.rag || by.controlMode !== 'supported' || host.t - k.t >= C.shove.s - 1e-9 || host.t < k.t) continue;
+      const a = snap.bodies[by.id].position;
+      const b = snap.bodies[pl.id].position;
+      const u = norm(v3(b.x - a.x, 0, b.z - a.z), v3());
+      const d = v3(k.dirW.x, 0, k.dirW.z);
+      const across = sub(d, scale(u, dot(d, u)));
+      if (len(across) < 1e-6) continue;
+      const F = scale(norm(across), C.shove.n);
+      pl.proxy.body.addForce(F, true);
+      by.proxy.body.addForce(scale(F, -1), true);
+    }
+  }
   for (const pl of host.players) {
     if (pl.rag) {
       pl.applied = EMPTY_APPLIED(); // passive ragdoll: no locomotion, yaw, balance or pose-following motors

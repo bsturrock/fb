@@ -43,7 +43,7 @@ import type { AuditPrev, TransitionDelta } from './transition-audit';
 import { observeRules } from './rule-wiring';
 import { applySupport, prepDropM, supportTargets, updateProbes } from './support-runtime';
 import { advanceHinge, legOmega, legRotation, type HingeState } from './hinge';
-import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, ripFree, spaceFacts, spaceFront, squareInFront, type BlockRequest, type HandRip, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandSides, type HandState, type LaneTouch } from './controllers/block';
+import { advanceBlockState, advanceHands, blockSide, decideLane, inFrame, nextHold, nextSpace, ripFree, spaceFacts, spaceFront, squareInFront, type BlockRequest, type HandRip, type BlockSpace, type BlockState, type SpaceFacts, type SpaceState, type HandRePunch, type HandClub, type HandSides, type HandState, type LaneTouch } from './controllers/block';
 import { bornHeld, convertPlayers, releaseBornPairs, separateBornPairs, takedownHold } from './conversion';
 import { observeContacts } from './contact-observation';
 import type { Part } from './free-ground';
@@ -1402,6 +1402,11 @@ export class Simulation {
         if (!S) continue;
         const w = h.swipe;
         if (h.doing !== 'swiping' || !w || w.stage !== 'chop' || (h.hit !== undefined && h.hit >= h.since)) continue;
+        const C = w.club ? p.intent.block?.profile.handFight?.club : undefined;
+        if (C) {
+          this.clubContact(p, him, side, C, R);
+          continue;
+        }
         const palm = armShapes(R, side, L[`${side}Shoulder`], L[`${side}Elbow`], L[`${side}Wrist`], L[`${side}Palm`])[2];
         const fa = armShapes(R, w.at, M[`${w.at}Shoulder`], M[`${w.at}Elbow`], M[`${w.at}Wrist`], M[`${w.at}Palm`])[1];
         if (palm.kind !== 'ball' || fa.kind !== 'capsule') continue;
@@ -1419,6 +1424,36 @@ export class Simulation {
         this.emit('handKnock', p.id, { hand: side, target: him.id, at: w.at, n: w.n, pushEnded: ended, gapM: round(gapM, 4) });
       }
     }
+  }
+
+  /**
+   * Plan 16 (p58, `HandClub`): p's club on hand `side` (a swipe in its chop, along the club's arc), against his man's arm it
+   * is for as both are shown: his palm's ball or his forearm within `hitTolM` of that upper arm or forearm is the hit,
+   * once. That arm is knocked (`ArmSystem.knock`: a palm push on it ends) and its hand takes the knock (`HandKnockFact`,
+   * along the line to the club's follow-through end, `club: true`: the motor step's shove and his body's), whether it was
+   * on him or not.
+   */
+  private clubContact(p: PlayerRuntime, him: PlayerRuntime, side: ArmSide, C: HandClub, R: RagdollProfile): void {
+    const h = p.block!.hands![side];
+    const w = h.swipe!;
+    const L = p.pose!.jointLandmarksWorld;
+    const M = him.pose!.jointLandmarksWorld;
+    const [, mf, palm] = armShapes(R, side, L[`${side}Shoulder`], L[`${side}Elbow`], L[`${side}Wrist`], L[`${side}Palm`]);
+    const [ua, fa] = armShapes(R, w.at, M[`${w.at}Shoulder`], M[`${w.at}Elbow`], M[`${w.at}Wrist`], M[`${w.at}Palm`]);
+    let gapM = Infinity;
+    for (const x of [palm, mf]) for (const y of [ua, fa]) {
+      if (y.kind !== 'capsule') continue;
+      if (x.kind === 'ball') gapM = Math.min(gapM, Math.sqrt(segmentDistanceSq(x.c, x.c, y.a, y.b)) - x.r - y.r);
+      else if (x.kind === 'capsule') gapM = Math.min(gapM, Math.sqrt(segmentDistanceSq(x.a, x.b, y.a, y.b)) - x.r - y.r);
+    }
+    if (gapM > C.hitTolM) return;
+    h.hit = this.t;
+    const pc = palm.kind === 'ball' ? palm.c : L[`${side}Palm`];
+    const dirW = norm(w.throughW ? sub(w.throughW, pc) : v3(0, -1, 0), v3(0, -1, 0));
+    const ended = this.arms?.knock(him.id, w.at) ?? false;
+    const k = him.block?.hands?.[w.at];
+    if (k && him.block?.target === p.id) k.knock = { t: this.t, dirW, palmW: { ...M[`${w.at}Palm`] }, by: p.id, ended, club: true };
+    this.emit('handKnock', p.id, { hand: side, target: him.id, at: w.at, n: w.n, pushEnded: ended, gapM: round(gapM, 4), club: true });
   }
 
   /**
