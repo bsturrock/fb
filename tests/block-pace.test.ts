@@ -9,7 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
-import { BL_SCENES, blockScene, LATE_SLIDE } from '../src/sim/fixtures/blocking';
+import { blockScene, LATE_SLIDE } from '../src/sim/fixtures/blocking';
+import { RIP_P58 } from './rip-set-p58';
 import { advanceBlockState, arcOf, BLOCK_V1, HANDS_V8, HANDS_V9, nextHand, ripFree, SPACE_V1, SPACE_V2, throughVelocity, toPointVelocity, withSpace, type BlockHandFight, type BlockSpace, type BlockState, type HandIntent, type HandState } from '../src/sim/controllers/block';
 import { Simulation, type PlayerRuntime } from '../src/sim/simulation';
 import { dot, len, norm, v3 } from '../src/sim/vec';
@@ -104,7 +105,8 @@ describe('plan 16 (p57), the rip at the film pace', () => {
   });
 
   // BL-F15's set on HANDS_V9 and SPACE_V2 with A's slide late, B ripping with his left at 4.0 s
-  const s15 = BL_SCENES.find((x) => x.id === 'BL-F15-rip')!;
+  // (p60: BL-F15-rip's set as registered p58-p59, tests/rip-set-p58.ts)
+  const s15 = RIP_P58;
   const LATE: BlockSpace = { ...SPACE_V2, id: 'space-v2-late', slide: LATE_SLIDE.slide };
   const scene = (fight: BlockHandFight = F, space: BlockSpace = LATE): FixtureDef =>
     blockScene({ ...s15, id: 'BL-T-pace', durationS: 8, handFight: fight, B: { ...s15.B, rips: [{ atS: 4.0, hand: 'left' as const }] }, point: { x: 0, behindM: 6.4, space } }, FIX('L3-F6-hold'));

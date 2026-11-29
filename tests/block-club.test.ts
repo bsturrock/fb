@@ -8,7 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
-import { BL_SCENES, blockScene } from '../src/sim/fixtures/blocking';
+import { blockScene } from '../src/sim/fixtures/blocking';
+import { RIP_P58 } from './rip-set-p58';
 import { HANDS_V9, HANDS_V10, type BlockHandFight, type HandClub } from '../src/sim/controllers/block';
 import { Simulation, type PlayerRuntime } from '../src/sim/simulation';
 import { captureState, resumeState, type StateCapture } from './state';
@@ -16,7 +17,8 @@ import { FIX } from './helpers';
 import { pace } from './runs';
 
 describe('plan 16 (p58), the club', () => {
-  const s15 = BL_SCENES.find((x) => x.id === 'BL-F15-rip')!;
+  // (p60: BL-F15-rip's set as registered p58-p59, tests/rip-set-p58.ts)
+  const s15 = RIP_P58;
   const scene = (F: BlockHandFight): FixtureDef => blockScene({ ...s15, id: 'BL-T-club', handFight: F }, FIX('L3-F6-hold'));
   const club = (o: Partial<Omit<HandClub, 'struck'>> & { struck?: Partial<HandClub['struck']> }): BlockHandFight => {
     const C = HANDS_V10.club!;

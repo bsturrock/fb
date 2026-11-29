@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
 import { BL_SCENES, blockScene } from '../src/sim/fixtures/blocking';
+import { RIP_P58 } from './rip-set-p58';
 import { easeMinJerk, handsBody, HANDS_V8, nextHand, openedBy, ripPass, ripRunVelocity, ripThrough, SPACE_V1, type BlockSpace, type HandIntent, type HandKnockFact, type HandRip, type HandState } from '../src/sim/controllers/block';
 import { Simulation, type PlayerRuntime } from '../src/sim/simulation';
 import { v3 } from '../src/sim/vec';
@@ -119,7 +120,8 @@ describe('plan 16 (p55), the rip', () => {
 
   // the edge rush on HANDS_V8, B ripping with his (inside) left at A's left at 4.6 s; `slide` A's (p59: the edge rush's
   // set as BL-F14 had it until p59, BL-F15's, its rips, hand fight, point and length set here)
-  const s14 = BL_SCENES.find((x) => x.id === 'BL-F15-rip')!;
+  // (p60: BL-F15-rip's set as registered p58-p59, tests/rip-set-p58.ts)
+  const s14 = RIP_P58;
   const LATE: BlockSpace = { ...SPACE_V1, id: 'space-late', slide: { gainPerS: SPACE_V1.slide.gainPerS, maxMps: 0.4 } };
   // (no rip: asked for after the end, so a capture's request still has one)
   const scene = (slide: BlockSpace, rip: HandRip = RR, rips = true, durationS = 9): FixtureDef =>

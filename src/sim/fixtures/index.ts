@@ -64,7 +64,8 @@ export const HIT_FIXTURES: readonly string[] = ['L3-F4-twoArm', 'L4-F10-wrap-on'
 const OPT_IN = /^(L3|L4|HC|BL)-/;
 const FALLS = /^(L3|HC|BL)-/;
 
-function registered(d: FixtureDef): FixtureDef {
+/** A file's definition as registered (the layers above; p60: exported for tests that rebuild a scene as it was registered). */
+export function registered(d: FixtureDef): FixtureDef {
   if (/^L2-/.test(d.id)) return d.footwork ? { ...d, footwork: withSteps(d.footwork) } : d;
   if (!OPT_IN.test(d.id)) return d;
   const r = d.ragdoll;

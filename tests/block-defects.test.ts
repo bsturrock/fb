@@ -5,8 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { HANDS_V9, type BlockHandFight } from '../src/sim/controllers/block';
+import { blockScene, type BlockSceneOpts } from '../src/sim/fixtures/blocking';
+import { registered } from '../src/sim/fixtures';
+import { CLUB_WIN_P58, RIP_P58 } from './rip-set-p58';
 import type { Simulation } from '../src/sim/simulation';
-import { FIX, pace } from './runs';
+import { pace } from './runs';
 import { loadState, resumeState } from './state';
 import { jointQuats, qAngle, SNAP_RADPS } from './visible';
 
@@ -30,9 +33,9 @@ async function snaps(sim: Simulation, toS: number): Promise<string[]> {
   return out;
 }
 
-/** A registered BL fixture (default BL-F15-rip), both men's hand fight `F` in place of its own. */
-const withHands = (F: BlockHandFight, id = 'BL-F15-rip'): FixtureDef => {
-  const R = FIX(id);
+/** A BL scene as registered p58-p59 (default BL-F15-rip's; tests/rip-set-p58.ts; `registered`: with the registry's layers), both men's hand fight `F` in place of its own. */
+const withHands = (F: BlockHandFight, o: BlockSceneOpts = RIP_P58): FixtureDef => {
+  const R = registered(blockScene(o));
   return {
     ...R,
     players: R.players.map((p) => {
@@ -51,7 +54,7 @@ describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
   // at 4.4 s, the club over) under HANDS_V9: the same flip.
   it('RIP_END_REST_ELBOW_FLIP present (BL-F15-rip from 4.4 s): B\'s left shoulder snaps at the rip\'s end, as registered and under HANDS_V9 (twin: not the club)', { timeout: 120000 }, async () => {
     const cap = loadState('tests/data/state/BL-F15-rip@264.json.gz');
-    const on = await snaps(await resumeState(cap), 5.2);
+    const on = await snaps(await resumeState(cap, { def: registered(blockScene(RIP_P58)) }), 5.2);
     expect(on.filter((x) => x.includes('leftShoulder')).length).toBeGreaterThanOrEqual(1);
     expect(on.every((x) => Number(x.split(' ')[0]) > 4.48 && Number(x.split(' ')[0]) < 4.6)).toBe(true);
     const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.2);
@@ -67,10 +70,10 @@ describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
   // man fall), takes it to 24 rad/s.
   it('WIND_UP_ELBOW_WHIP present (BL-F17-clubWin from 3.85 s): B\'s right shoulder snaps in the club\'s wind-up, not under HANDS_V9\'s chop (twin)', { timeout: 120000 }, async () => {
     const cap = loadState('tests/data/state/BL-F17-clubWin@231.json.gz');
-    const on = await snaps(await resumeState(cap), 4.4);
+    const on = await snaps(await resumeState(cap, { def: registered(blockScene(CLUB_WIN_P58)) }), 4.4);
     expect(on.filter((x) => x.includes('rightShoulder')).length).toBeGreaterThanOrEqual(1);
     expect(on.every((x) => Number(x.split(' ')[0]) > 3.95 && Number(x.split(' ')[0]) < 4.1)).toBe(true);
-    const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9, 'BL-F17-clubWin'), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 4.4);
+    const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9, CLUB_WIN_P58), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 4.4);
     expect(v9).toEqual([]);
   });
 });

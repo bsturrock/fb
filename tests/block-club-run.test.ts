@@ -7,7 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
-import { BL_SCENES, blockScene, MID_SLIDE_RIDE } from '../src/sim/fixtures/blocking';
+import { blockScene, MID_SLIDE_RIDE } from '../src/sim/fixtures/blocking';
+import { RIP_P58 } from './rip-set-p58';
 import { HANDS_V10, type BlockHandFight, type HandClub, type RipRequest } from '../src/sim/controllers/block';
 import { Simulation, type PlayerRuntime } from '../src/sim/simulation';
 import { captureState, resumeState, type StateCapture } from './state';
@@ -15,7 +16,8 @@ import { FIX } from './helpers';
 import { pace } from './runs';
 
 describe('plan 16 (p58), the club and run', () => {
-  const s15 = BL_SCENES.find((x) => x.id === 'BL-F15-rip')!;
+  // (p60: BL-F15-rip's set as registered p58-p59, tests/rip-set-p58.ts)
+  const s15 = RIP_P58;
   const RUN: RipRequest = { atS: 4.0, hand: 'left', clubRun: true };
   const RIP: RipRequest = { atS: 4.0, hand: 'left' };
   const scene = (F: BlockHandFight, rip: RipRequest): FixtureDef =>
