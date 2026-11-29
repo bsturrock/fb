@@ -314,14 +314,20 @@ function contestDrive(host: MotorHost, pl: MotorHost['players'][number], drive: 
   const H = him.block?.contest;
   // (p56, `overSet`: against what he would push and hold with set)
   const margin = H ? overMargin(K, H.pushN, st) : -1;
-  advanceContest(st, K, { v, behindM: rear - dot(com, u), margin, leanRad: pl.balance.theta }, host.t, dt);
+  // his hips' height (the posed hips)
+  const hipY = (p: typeof pl): number => (p.pose ? (p.pose.jointLandmarksWorld.leftHip.y + p.pose.jointLandmarksWorld.rightHip.y) / 2 : p.proxy.body.translation().y);
+  // (p61, the space's `bull`: bulled, his man's hands on him inside, his man lower and still driving, he gives the ground)
+  const BU = pl.intent.block?.profile.space?.bull;
+  const bulled = !!BU && !!pl.intent.block && blockSide(pl.intent.block.request) === 'offense' && !!him.block?.hands && (['left', 'right'] as const).some((s) => him.block!.hands![s].on && him.block!.hands![s].lane === 'inside') && hipY(pl) - hipY(him) >= BU.lowM && (H?.pushF ?? 0) > 0;
+  advanceContest(st, K, { v, behindM: rear - dot(com, u), margin, leanRad: pl.balance.theta }, host.t, dt, bulled);
+  if (BU) st.bulled = bulled;
   // (p46, `beaten`: how far the hit has him past his man, held while his man's palms are on him; p48, `heldByPush`: while
   // they push, not folded past their collapse)
   if (K.beaten) st.beaten = nextBeaten(st.beaten, st.level, H?.level ?? 0, !!host.arms && (['left', 'right'] as const).some((s) => host.arms!.pushOf(him.id, s)?.targetId === pl.id && !(K.heldByPush && host.arms!.pushFolded(him.id, s))), dt, K.stood.releaseS);
   // his capacity: effort (the fault: 1 for every man), how low he is against his man (the posed hips), his feet, stood up
-  const hipY = (p: typeof pl): number => (p.pose ? (p.pose.jointLandmarksWorld.leftHip.y + p.pose.jointLandmarksWorld.rightHip.y) / 2 : p.proxy.body.translation().y);
   const feet = contestFeet(pl.feet, K);
-  st.anchored = feet.setFeet > 0 && pl.balance.theta <= (K.anchorLeanDeg * Math.PI) / 180;
+  // (p61, bulled: not anchored)
+  st.anchored = !bulled && feet.setFeet > 0 && pl.balance.theta <= (K.anchorLeanDeg * Math.PI) / 180;
   const dbg = host.opts.debug?.block;
   // (striking, from the throw to `burst.s` into the drive after it: what his palms put on his man last substep)
   const pu = blk.punch;

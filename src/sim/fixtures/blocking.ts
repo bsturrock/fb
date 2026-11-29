@@ -4,7 +4,7 @@
 // ragdoll and the family base profiles); `registered` (fixtures/index.ts) names the layers the family takes on top.
 // A is at -z facing +z, B at +z facing -z (B's lateral offset on world x).
 import type { FixtureDef, PlayerSetup } from '../fixture';
-import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V11, HANDS_V12, HANDS_V14, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, RIDE_V2, CHARGE_V1, CHARGE_V2, CHARGE_MOVE_V1, SET_V1, KICK_V1, BALL_OUT_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
+import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V11, HANDS_V12, HANDS_V14, withSpace, BULL_V1, DRIVEN_V1, SPACE_V1, SPACE_V2, RIDE_V1, RIDE_V2, CHARGE_V1, CHARGE_V2, CHARGE_MOVE_V1, SET_V1, KICK_V1, BALL_OUT_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
 import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, withOverSet, type BlockContest } from '../block-base';
 import { PALM_PUSH_V1, withUpperArmClearance, type PalmPushProfile } from '../profiles';
 import { v3 } from '../vec';
@@ -35,6 +35,8 @@ export interface BlockMan {
   rePunches?: RePunchRequest[];
   /** Plan 16 (p55): the rips asked of him (`BlockRequest.rips`; under the scene's `handFight` with a rip, and a point). */
   rips?: RipRequest[];
+  /** Plan 16 (p61): the bull rush asked of him (`BlockRequest.bull`; under a point whose space has `bull`). */
+  bull?: true;
 }
 
 /**
@@ -214,7 +216,7 @@ function man(id: 'A' | 'B', o: BlockSceneOpts, m: BlockMan, template: PlayerSetu
     arms: { enabled: { left: true, right: true }, mode: { left: 'forearmClamp', right: 'forearmClamp' }, acquisition: false, closeEffortScale: 1 },
     controller: {
       kind: 'block',
-      request: { target: id === 'A' ? 'B' : 'A', effort: m.effort, intent: m.intent, ...(m.hands ? { hands: m.hands } : {}), ...(m.stance ? { stance: m.stance } : {}), ...(m.swipes ? { swipes: m.swipes } : {}), ...(m.rePunches ? { rePunches: m.rePunches } : {}), ...(m.rips ? { rips: m.rips } : {}), ...point },
+      request: { target: id === 'A' ? 'B' : 'A', effort: m.effort, intent: m.intent, ...(m.hands ? { hands: m.hands } : {}), ...(m.stance ? { stance: m.stance } : {}), ...(m.swipes ? { swipes: m.swipes } : {}), ...(m.rePunches ? { rePunches: m.rePunches } : {}), ...(m.rips ? { rips: m.rips } : {}), ...(m.bull ? { bull: true as const } : {}), ...point },
       ...(m.fromS ? { fromS: m.fromS } : {}),
       ...(m.profile || m.athletic || m.leanIn || o.aimThrough || o.followThrough || o.lanes || o.insideLeverage || o.stayLow || o.armsGive || o.burstTaper || o.lowUnheld || o.frame || o.heldByPush || o.overSet || o.strikeAtLoadGap || o.toeOut || o.handFight ? { profile: P } : {}),
     },
@@ -519,6 +521,30 @@ export const BL_SCENES: BlockSceneOpts[] = [
     point: { x: 0, behindM: 6.4, space: MID_KICK_RIDE, roomM: 8 },
   },
 ];
+
+/** Plan 16 (p61): EDGE_KICK (the kick slide, the ball out's ease) with the bull rush (BULL_V1) and the rep's driven result (DRIVEN_V1). */
+export const BULL_SPACE: BlockSpace = { ...EDGE_KICK, id: 'space-v2-edge-kick-bull', driven: DRIVEN_V1, bull: BULL_V1 };
+
+/**
+ * Plan 16 (p61): the bull rush (bull-rush film: from 1.5-3 m, head-up or a little shaded, the rusher runs at the blocker's
+ * chest, lands hands and helmet inside together and walks him back 1.3-2 m/s into the quarterback about 2 s after
+ * contact). A in the two-point holds at 0.5 (BL-F15-rip's A), B stand-up 2.5 m in front of him and 0.3 m outside asked
+ * for the bull at effort 1, the snap at 3.3 s, the point 5 m behind A; the ball out 5 s after the snap, late (the drive
+ * to the point decides first).
+ */
+export const BL_F18_BULL_RUSH: BlockSceneOpts = {
+  id: 'BL-F18-bullRush',
+  title: "Bull rush to the point (bull-rush film): A in the two-point holds at 0.5, B stand-up 2.5 m in front and 0.3 m outside bulls at 1, the snap at 3.3 s, the point 5 m behind A; B lands hands inside and drives A back onto the point (BULL_SPACE), 9 s",
+  A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V1), 'two-point', 'offense', 3.3),
+  B: { ...setIn(drive(1, 'over', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V2_CHARGE), 'two-point', 'defense', 3.3), bull: true },
+  sepM: 2.5,
+  offsetX: 0.3,
+  durationS: 9,
+  ...NEWER_SET,
+  toeOut: true,
+  handFight: HANDS_V14,
+  point: { x: 0, behindM: 5, space: BULL_SPACE, roomM: 4, ballOutS: 5 },
+};
 
 /** The BL family: the scenes, and the off-centre one mirrored (BL-F6). */
 export const blockingFixtures = (base?: FixtureDef): FixtureDef[] => {

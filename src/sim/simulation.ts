@@ -1576,7 +1576,9 @@ export class Simulation {
     const B = p.intent.block;
     if (!onStrike) return { awayM: away, hipM: pt.y, drives: B?.request.intent === 'drive' };
     const ph = this.history[this.history.length - 1]?.block?.[p.id]?.punch?.phase;
-    return { awayM: away, hipM: pt.y, drives: B?.request.intent === 'drive', thrown: on || (!!B && !B.profile.strike) || ph === 'strike' || ph === 'drive', effort: B?.request.effort ?? 0, id: p.id };
+    // (p61, a bull: his hands carried at his man from the charge, thrown with it)
+    const bull = !!B?.request.bull && !!B.profile.space?.bull;
+    return { awayM: away, hipM: pt.y, drives: B?.request.intent === 'drive', thrown: on || (!!B && !B.profile.strike) || ph === 'strike' || ph === 'drive' || bull, effort: B?.request.effort ?? 0, id: p.id };
   }
 
   private advanceBrace(pl: PlayerRuntime): void {
@@ -2330,7 +2332,7 @@ export class Simulation {
     for (const pl of this.players) balance[pl.id] = this.balanceState(pl);
     // plan 16: the engaged states (absent while nobody blocks)
     let block: Snapshot['block'];
-    for (const pl of this.players) if (pl.block) (block ??= {})[pl.id] = { target: pl.block.target, phase: pl.block.phase, since: pl.block.since, ...(pl.block.punch ? { punch: { ...pl.block.punch } } : {}), ...(pl.block.give ? { give: pl.block.give.level } : {}), ...(pl.block.contest ? { stood: pl.block.contest.level } : {}), ...(pl.block.contest?.beaten !== undefined ? { beaten: pl.block.contest.beaten } : {}), ...(pl.block.lane ? { lane: pl.block.lane } : {}), ...(pl.block.hands ? { hands: { left: { ...pl.block.hands.left }, right: { ...pl.block.hands.right } } as Record<ArmSide, HandState> } : {}), ...(pl.block.holdingS !== undefined ? { holding: pl.block.holdingS } : {}), ...(pl.block.space ? { space: { ...pl.block.space } } : {}) };
+    for (const pl of this.players) if (pl.block) (block ??= {})[pl.id] = { target: pl.block.target, phase: pl.block.phase, since: pl.block.since, ...(pl.block.punch ? { punch: { ...pl.block.punch } } : {}), ...(pl.block.give ? { give: pl.block.give.level } : {}), ...(pl.block.contest ? { stood: pl.block.contest.level } : {}), ...(pl.block.contest?.bulled ? { bulled: true as const } : {}), ...(pl.block.contest?.beaten !== undefined ? { beaten: pl.block.contest.beaten } : {}), ...(pl.block.lane ? { lane: pl.block.lane } : {}), ...(pl.block.hands ? { hands: { left: { ...pl.block.hands.left }, right: { ...pl.block.hands.right } } as Record<ArmSide, HandState> } : {}), ...(pl.block.holdingS !== undefined ? { holding: pl.block.holdingS } : {}), ...(pl.block.space ? { space: { ...pl.block.space } } : {}) };
     return { tick: this.tick, substep, t: this.t, bodies, contacts, pairGap: { ...this.pairGap }, arms, wrap, balance, ...(block ? { block } : {}) };
   }
 

@@ -66,6 +66,11 @@ export interface BlockRequest {
    */
   rips?: RipRequest[];
   /**
+   * Plan 16 (p61), the bull rush (a profile with `space.bull`, `SpaceBull`; the rusher, on defense): he is asked to bull
+   * his man back to the point. Absent: none.
+   */
+  bull?: true;
+  /**
    * Plan 16 (p53): his side of the ball (`blockSide`; absent, his pre-snap stance's). Under a hand fight with sides
    * (`BlockHandFight.sides`) the offense's hands hold and the defense's strike.
    */
@@ -133,7 +138,36 @@ export interface BlockSpace {
   ballOut?: BallOut;
   /** (p61) the rep's second result, the blocker driven back to the point (`SpaceDriven`); absent, none */
   driven?: SpaceDriven;
+  /** (p61) the bull rush, for a rusher asked for it (`BlockRequest.bull`), and the blocker it walks back (`SpaceBull`); absent, none */
+  bull?: SpaceBull;
 }
+
+/**
+ * Plan 16 (p61, `BlockSpace.bull`): the bull rush (bull-rush film, 14, 16, 20, 23, 31, 42, 03: the rusher runs at the
+ * blocker's chest and lowers with the last step; hands and helmet land together inside the blocker's arms on his chest,
+ * elbows bent, trunk 25-45 deg, pads under the blocker's; then his legs drive and the blocker is walked back 1.3-2 m/s for
+ * about 2 s, stood up, hands up on the rusher, in short steps, never anchoring and never down). The rusher asked for it
+ * (`BlockRequest.bull`) charges on `charge` (`SpaceCharge`) in place of the space's own (its corner on the blocker's
+ * centre: at his chest), his hands carried at its `hands` in front of his chest (no load at his own chest: his strike is
+ * loaded there, and for the lane's call his hands count as thrown from the snap, so the nearer palms, his, take the
+ * inside); engaged, his punch is the drive at once, both palms punched on at his lane's aim from where they are, on arms
+ * folded to `armM` (bent: what carries him into his man is his body, his trunk pitched onto him by the charge's `press`,
+ * not his arms' extension), and he drives at `mps` (his legs' pace, whatever his man does). The blocker bulled (the
+ * motor step: his man's hands on him inside (the inside lane), his man's hips at least `lowM` under his and his man still
+ * driving, his contest's push on him) gives the ground: the knock-back that stood him up does not end (his stood level
+ * held at its peak), he is not anchored (no hold) and not overpowered (walked back, not knocked off his feet: the
+ * overpowered clause's clock does not run; the outrun and the lean clauses do, so a man his steps cannot keep under him
+ * still goes down); his controller (`BlockState`'s observed `bulled`) holds where he is (never backing off to arm's
+ * length) with his hands up on the rusher at his lane's aim, reaching, not pushing (a push of his would drive the pair
+ * apart: he is walked back with him).
+ */
+export interface SpaceBull {
+  charge: SpaceCharge;
+  mps: number;
+  lowM: number;
+  armM: number;
+}
+
 
 /**
  * Plan 16 (p61, `BlockSpace.driven`): the rep's second result, the blocker driven back to the point (bull-rush film: of
@@ -319,6 +353,15 @@ export const CHARGE_V1: SpaceCharge = { mps: 5.5, cornerM: 0.6, aheadM: 0.6, fac
  * ran onto him before his arms were out and struck first). At arm's length centre to centre, as the hold holds them.
  */
 export const CHARGE_V2: SpaceCharge = { ...CHARGE_V1, aheadM: 1.1 };
+
+/**
+ * Plan 16 (p61): the bull rush (`SpaceBull`). The charge is CHARGE_V2's (5.5 m/s, braked to 2.5 m/s a metre short of
+ * the blocker) at his centre (no corner, no pull for the edge), engaged pitched 30 deg onto him; the hands carried 0.35 m
+ * in front of his chest, 0.15 m over his root, 0.1 m out (so they land on the blocker's chest plate, inside his band; at
+ * the root's height they land on his belly and every push is refused). He drives at 2 m/s; bulled from 3 cm under the
+ * blocker's hips; the arms folded to 0.42 m (the elbows about 100 deg).
+ */
+export const BULL_V1: SpaceBull = { charge: { ...CHARGE_V2, cornerM: 0, edgeMps: 0, press: { leanDeg: 2, hingeDeg: 30 }, hands: { forwardM: 0.35, x: 0.1, y: 0.15 } }, mps: 2, lowM: 0.03, armM: 0.42 };
 
 /**
  * Plan 16 (p60): the charge of a rusher with a move (pass-rush film: the club, the rip; the rusher arrives at the
@@ -3637,7 +3680,12 @@ export class BlockController implements Controller {
     const slide = SP?.slide.recoverMps !== undefined && SIDES.some((s) => (ctx.observed.block?.[R.target]?.hands?.[s]?.rips ?? 0) > 0) ? { ...SP.slide, maxMps: SP.slide.recoverMps } : SP?.slide;
     const across0 = role === 'blocker' ? slideAcross(slide!, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
     // (p59, `charge.edgeMps`: engaged, the charging rusher drives through his man for the point, his pull for the edge held)
-    const across = role === 'rusher' && SP!.charge?.edgeMps !== undefined && phase !== 'approach' ? clampLen(across0, SP!.charge.edgeMps) : across0;
+    // (p61, `bull`: the bull's charge in place of the space's)
+    const BU = role === 'rusher' && R.bull ? SP!.bull : undefined;
+    // (p61, `bull`: the blocker bulled, as the motor step last had him)
+    const bulled = role === 'blocker' && !!SP?.bull && !!ctx.observed.block?.[ctx.self]?.bulled;
+    const CHG = BU ? BU.charge : SP?.charge;
+    const across = role === 'rusher' && CHG?.edgeMps !== undefined && phase !== 'approach' ? clampLen(across0, CHG.edgeMps) : across0;
     const obs = ctx.observed.arms[ctx.self];
     const handOn = SIDES.some((side) => !!obs?.[side]?.pushId);
     // the punch as a strike (a profile with one): its phase from the last (his engaged state's) and what holds now
@@ -3709,12 +3757,19 @@ export class BlockController implements Controller {
         closingMps: dot(sub(horiz(me.linearVelocity), horiz(him.linearVelocity)), dir),
         engaged: phase === 'engaged',
         reachM,
-        loaded: SIDES.every((side) => !!obs?.[side] && len(sub(obs[side]!.palmContactWorld, loadArm(side, K.load, loadTrunkDeg(K, was?.target === R.target ? was.punch : undefined)).targetWorld)) <= K.load.tolM),
+        // (p61, `bull`: charging, loaded with his hands carried in front of his chest)
+        loaded: SIDES.every((side) => !!obs?.[side] && len(sub(obs[side]!.palmContactWorld, BU && phase === 'approach' ? handPoint(side, BU.charge.hands) : loadArm(side, K.load, loadTrunkDeg(K, was?.target === R.target ? was.punch : undefined)).targetWorld)) <= K.load.tolM),
         anyOn: SIDES.some((side) => !!obs?.[side]?.pushId),
         straight: SIDES.some((side) => !obs?.[side]?.pushId && armOf(side) >= K.strike.straightM),
         speedMps: len(horiz(me.linearVelocity)),
         ...(K.fire && R.stance && P.preSnap?.[preSnapKey(R.stance)] && (R.punch ?? 0) === 0 ? { fired: true } : {}),
       });
+      // (p61, `bull`: engaged, his hands landed with him: the drive, both palms punched on from there; bulled, the blocker's
+      // too, up on him from where they are)
+      if (BU && pu && pu.phase !== 'drive' && phase === 'engaged') {
+        pu = { n: pu.n, phase: 'drive', since: ctx.t, depth: pu.depth };
+        for (const side of SIDES) this.punchedAt[side] = ctx.t;
+      }
       // striking, each free arm's extension speed (the speed its palm lands at); otherwise none
       for (const side of SIDES) {
         const L = armOf(side);
@@ -3736,14 +3791,15 @@ export class BlockController implements Controller {
     const engagedS = phase === 'engaged' ? ctx.t - (ctx.observed.block?.[ctx.self]?.since ?? ctx.t) : 0;
     const second = (side: ArmSide): boolean => !!outside && side !== outside && engagedS + 1e-9 < SP!.set!.secondS;
     // (p59, `charge.press`: the charging rusher engaged pitched onto his man's arms)
-    const PR = role === 'rusher' && SP!.charge?.press && phase === 'engaged' && !BO ? SP!.charge.press : undefined;
+    const PR = role === 'rusher' && CHG?.press && phase === 'engaged' && !BO ? CHG.press : undefined;
     // (p46, the contest's `armsGive`: his palms' effort, given as he is stood up)
     const pushEffort = P.contest?.armsGive ? effort * (1 - sl) : effort;
     let along: number;
     // (p48, `frame`: his arms against his man hold him there as his hands on)
     const framed = !!P.frame && SIDES.some((side) => obs?.[side]?.touchingTarget === R.target);
     // (p59, `charge.press`: the charging rusher pitched onto his man's arms drives on into them)
-    if (phase === 'engaged' && (handOn || framed || !!PR)) {
+    // (p61, bulled: the blocker holds where he is, walked back, never backing off to arm's length)
+    if (phase === 'engaged' && (handOn || framed || !!PR || bulled)) {
       const mine = horiz(me.position);
       if (!this.anchor || dot(sub(mine, this.anchor), dir) > 0) this.anchor = mine;
       const given = Math.max(0, dot(sub(this.anchor, mine), dir));
@@ -3753,6 +3809,8 @@ export class BlockController implements Controller {
       if (gl > 0) along *= 1 - gl;
       // (p45, `followThrough`: and his man's own speed away from him: he does not pull up as his man is knocked off)
       if (P.followThrough) along += Math.max(0, dot(hv, dir));
+      // (p61, `bull`: his legs driving at the bull's pace, whatever his man does)
+      if (BU) along = BU.mps;
     } else {
       // closing (or engaged chest to chest, no hand on: back to arm's length)
       this.anchor = null;
@@ -3771,7 +3829,7 @@ export class BlockController implements Controller {
     // (p59, `space.set` and `space.charge`: not yet engaged, the blocker's kick slide toward the point, the rusher's charge
     // at the corner)
     const SET = role === 'blocker' && phase === 'approach' ? SP!.set : undefined;
-    const CH = role === 'rusher' && phase === 'approach' ? SP!.charge : undefined;
+    const CH = role === 'rusher' && phase === 'approach' ? CHG : undefined;
     const charge = CH ? chargeAt(CH, me.position, him.position, R.point!, rushSide(), dir, dist) : null;
     const setV = SET ? add(scale(norm(horiz(sub(R.point!, me.position)), scale(dir, -1)), setBackMps(SET, me.position, R.point!)), across) : null;
     // (p60, `set.kick`: held to what the kick slide's steps carry)
@@ -3792,6 +3850,13 @@ export class BlockController implements Controller {
       const out = sideSignX(myBody, side);
       const o = obs?.[side];
       const hi = handIntents?.[side];
+      // (p61, bulled: his hands up on the rusher at his lane's aim, not pushing: he is walked back)
+      if (bulled && phase === 'engaged') {
+        this.punchedAt[side] = null;
+        this.wasOn[side] = false;
+        arms[side] = { action: 'reach', targetWorld: aimPoint(side, 0) };
+        continue;
+      }
       // (p55, the rip: loading and driving along its curves, the elbow down; running past, and his other hand at home
       // while it rips, at the ready)
       if (hi?.doing === 'ripping' && HF?.rip && hi.rip && hi.rip.stage !== 'run') {
@@ -3870,7 +3935,8 @@ export class BlockController implements Controller {
           // the first strikes)
           this.punchedAt[side] = null;
           this.wasOn[side] = false;
-          arms[side] = pu ? { action: 'reach', ...loadArm(side, K.load, loadTrunkDeg(K, pu)) } : { action: 'reach', targetWorld: handPoint(side, P.ready) };
+          // (p61, `bull`: charging, his hands carried in front of his chest, the strike thrown from there as he arrives)
+          arms[side] = BU && CH ? { action: 'reach', targetWorld: handPoint(side, CH.hands) } : pu ? { action: 'reach', ...loadArm(side, K.load, loadTrunkDeg(K, pu)) } : { action: 'reach', targetWorld: handPoint(side, P.ready) };
           continue;
         }
         // striking: a palm in flight since the strike began (the drive's re-arm counts from it)
@@ -3908,7 +3974,8 @@ export class BlockController implements Controller {
       // push's effort)
       const HH = HF?.sides?.hold;
       const held = HH && wasHands?.[side]?.hold ? { hold: { capN: HH.tensionN * pushEffort, slackM: HH.slackM } } : {};
-      arms[side] = { action: 'push', targetWorld, push: { effort: pushEffort, lengthM: aim.lengthM ?? P.lengthM, ...held, ...onArmOf(side, aim) }, ...pole };
+      // (p61, `bull`: on bent arms)
+      arms[side] = { action: 'push', targetWorld, push: { effort: pushEffort, lengthM: BU ? BU.armM : (aim.lengthM ?? P.lengthM), ...held, ...onArmOf(side, aim) }, ...pole };
     }
     // (p42, `strike.riseOnLand`: striking, he stays in the load's stance until a palm lands; the rise is from the landing)
     const low = !!K?.strike.riseOnLand && pu?.phase === 'strike' && pu.onT === undefined;

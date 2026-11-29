@@ -325,6 +325,8 @@ export interface ContestState {
   beaten?: number;
   /** Plan 16 (p56, a contest with `overSet`): what he pushes and holds with set (N: his push and hold capacity this substep at stood level 0); absent, not yet kept. */
   setN?: number;
+  /** Plan 16 (p61, a space with `bull`): bulled this substep (`SpaceBull`: he gives the ground); absent without a bull. */
+  bulled?: boolean;
 }
 
 /** A fresh contest state. */
@@ -469,21 +471,23 @@ export function overMargin(K: BlockContest, hisPushN: number, st: Pick<ContestSt
  * `behindM` how far his centre of mass is behind his feet along it (m, + behind), `margin` his man's push over what he
  * pushes and holds with, less 1, `leanRad` his legs' lean, at time `t`. The level follows his knock-back (his acceleration
  * away from his man since the last substep); the fall clauses run their clocks and, once one has held its time, `down`
- * says which (and stays).
+ * says which (and stays). (p61) `giving`: he gives the ground (bulled, `SpaceBull`): his level held at its peak (it
+ * rises, it does not release) and the overpowered clause's clock does not run.
  */
-export function advanceContest(st: ContestState, K: BlockContest, inp: { v: number; behindM: number; margin: number; leanRad: number }, t: number, dt: number): void {
+export function advanceContest(st: ContestState, K: BlockContest, inp: { v: number; behindM: number; margin: number; leanRad: number }, t: number, dt: number, giving = false): void {
   // (only his speed away from his man growing: a man stopped in his charge is not knocked back)
   const knock = st.vPrev === null ? 0 : Math.max(0, (Math.max(0, -inp.v) - Math.max(0, -st.vPrev)) / dt);
   st.vPrev = inp.v;
   const [k0, k1] = K.stood.knockMps2;
   const want = clamp((knock - k0) / (k1 - k0), 0, 1);
   const tau = want > st.level ? K.stood.attackS : K.stood.releaseS;
-  st.level += (want - st.level) * (1 - Math.exp(-dt / tau));
+  const next = st.level + (want - st.level) * (1 - Math.exp(-dt / tau));
+  st.level = giving ? Math.max(st.level, next) : next;
   if (st.down) return;
   const F = K.fall;
   const clock = (on: boolean, since: number | null): number | null => (on ? (since ?? t) : null);
   st.outrunT = clock(inp.behindM > F.behindM, st.outrunT);
-  st.overT = clock(st.level >= F.overLevel && -inp.v > F.overMps && inp.margin > F.overMargin, st.overT);
+  st.overT = clock(!giving && st.level >= F.overLevel && -inp.v > F.overMps && inp.margin > F.overMargin, st.overT);
   st.leanT = clock(inp.leanRad > (K.anchorLeanDeg * Math.PI) / 180, st.leanT);
   const held = (since: number | null, s: number): boolean => since !== null && t - since >= s - 1e-9;
   if (held(st.leanT, F.leanS)) st.down = 'pastAnchor';
