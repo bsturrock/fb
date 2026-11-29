@@ -526,8 +526,35 @@ export interface BlockHandFight {
   sides?: HandSides;
   /** Plan 16 (p55): the rip (`HandRip`, asked by `BlockRequest.rips`); absent, none. */
   rip?: HandRip;
+  /** Plan 16 (p58): the regain (`HandRegain`, with `rePunch` and `sides`): on offense, his hands back onto his man inside one at a time after his man's move is stopped; absent, none. */
+  regain?: HandRegain;
   /** Plan 16 (p58): a rip's chop is a club (`HandClub`), and how a club knocks this man; absent, the chop as the rip's own (`HandRip.chop`). */
   club?: HandClub;
+}
+
+/**
+ * Plan 16 (p58), the regain (`BlockHandFight.regain`; user's lab review, 2026-11-29: after the rip is stopped the blocker
+ * regains the rusher only with his position, his hands staying wide around him, never coming back onto him; the film:
+ * after a stopped move the hand the move displaced re-extends onto the near shoulder or chest within 0.1-0.3 s, one hand
+ * at a time, never a two-hand reset, the other 0.1-0.9 s later, the arms 80-90 % out). On offense, once his man's move is
+ * stopped (a rip of his man's ended without lifting his arm, neither past, and then his man square in front of him within
+ * `withinS`, the hold's front and square, `HandSides.hold`; the stop is then), each of his hands goes back onto his man
+ * inside his arms, once per stop: a re-punch (`HandRePunch`) whose load is a short drop off where the hand is (`dropM`
+ * down and `backM` back toward him, his level frame, over `loadS`) in place of the draw back to his ribs, then the
+ * re-punch's punch from there under his man's forearm onto his chest plate (washing his man's hand there outside; the gap
+ * closed, onto its own lane's aim). The point under his forearm is the one as the punch began, held in his man's body
+ * frame: the wash carries that forearm off and up, and a point following it carried the punch up over his shoulder. The
+ * first, `firstS` after the stop, the hand his man's move knocked (its latest knock since his rip began), else the one on
+ * his man's side of him; the other `secondS` after the stop; each begun only while it is at home or re-fitting and not
+ * past `withinS` after the stop.
+ */
+export interface HandRegain {
+  firstS: number;
+  secondS: number;
+  withinS: number;
+  loadS: number;
+  dropM: number;
+  backM: number;
 }
 
 /**
@@ -1023,6 +1050,13 @@ export const HANDS_V10: BlockHandFight = {
   },
 };
 
+/**
+ * Plan 16 (p58): HANDS_V9 with the regain (`HandRegain`): after his man's rip is stopped, the hand it knocked back onto his
+ * man inside 0.05 s after the stop, the other 0.5 s after it (within 1.2 s), each dropped 12 cm and 6 cm back off where
+ * it is in 0.08 s, then punched in under his man's forearm onto his chest plate (the re-punch's 0.16 s punch).
+ */
+export const HANDS_V11: BlockHandFight = { ...HANDS_V9, id: 'hands-v11', regain: { firstS: 0.05, secondS: 0.5, withinS: 1.2, loadS: 0.08, dropM: 0.12, backM: 0.06 } };
+
 /** Plan 16 (p55, `HandRip`): his hands' rip lifted his man's arm and is under way (the drive past the lift, or the run past). */
 export const ripRunning = (H: Partial<Record<ArmSide, HandIntent>> | undefined): boolean => !!H && SIDES.some((s) => H[s]?.doing === 'ripping' && (H[s]!.rip?.liftT !== undefined || H[s]!.rip?.clubT !== undefined));
 /** Plan 16 (p57, `HandRip.free`): his hands rip under a rip whose corner is his own from the throw. */
@@ -1332,6 +1366,8 @@ export interface HandIntent {
   rippedT?: number;
   /** Plan 16 (p58, `HandClub`): when his last club's chop ended (s; with `HandBody`), kept from then, as `swungT` for a swipe. */
   clubbedT?: number;
+  /** Plan 16 (p58, `HandRegain`): the stop (his man's move stopped, s) this hand has regained for; absent, none yet. */
+  regainT?: number;
 }
 
 /**
@@ -1361,6 +1397,13 @@ export interface HandRePunchState {
   stageT: number;
   fromL?: Vec3;
   inside?: boolean;
+  /** Plan 16 (p58, `HandRegain`): a regain's (not one asked for: `n` is not counted), its load the regain's drop */
+  regain?: true;
+  /**
+   * Plan 16 (p58, `HandRegain`): a regain's punch, the point under his man's forearm as it began (his man's body frame),
+   * held: the wash carries that forearm off, and a live point carried the punch up after it.
+   */
+  passL?: Vec3;
 }
 
 /**
@@ -1404,6 +1447,9 @@ export interface HandStep {
   /** Plan 16 (p52): the re-punch due now for it (its request's index; given only when he may begin it), and, loading, whether the punch's gap is open now. */
   rePunchDue?: { n: number };
   gapOpen?: boolean;
+  /** Plan 16 (p58, `HandRegain`): a regain due now, for the stop at this time (s); a regain loading, the point its punch passes under his man's forearm now (his man's body frame) */
+  regainDue?: number;
+  regainPassL?: Vec3;
   /** Plan 16 (p55): the rip due now for it (given only when he may begin it); ripping, the point under his man's arm now (world), and running, whether his man is back in front of him (the run ends); his other hand's rip under way (`ripOn`: a swipe ending then stays home). */
   ripDue?: { n: number };
   /** loading, the point under his man's arm within the rip's reach of his shoulder; and his man square in front of him again (under `throwF` of half a man off) */
@@ -1422,7 +1468,7 @@ export interface HandStep {
  * undefined: none yet) and his punch now: striking while his punch is in its strike, else home. `since` is when it began.
  */
 export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchState | undefined, t: number, H?: HandStep): HandIntent {
-  const keep = { ...(prev?.swipes ? { swipes: prev.swipes } : {}), ...(prev?.knockT !== undefined ? { knockT: prev.knockT } : {}), ...(prev?.swungT !== undefined ? { swungT: prev.swungT } : {}), ...(prev?.rePunches ? { rePunches: prev.rePunches } : {}), ...(prev?.punchedT !== undefined ? { punchedT: prev.punchedT } : {}), ...(prev?.rips ? { rips: prev.rips } : {}), ...(prev?.rippedT !== undefined ? { rippedT: prev.rippedT } : {}), ...(prev?.clubbedT !== undefined ? { clubbedT: prev.clubbedT } : {}) };
+  const keep = { ...(prev?.swipes ? { swipes: prev.swipes } : {}), ...(prev?.knockT !== undefined ? { knockT: prev.knockT } : {}), ...(prev?.swungT !== undefined ? { swungT: prev.swungT } : {}), ...(prev?.rePunches ? { rePunches: prev.rePunches } : {}), ...(prev?.punchedT !== undefined ? { punchedT: prev.punchedT } : {}), ...(prev?.rips ? { rips: prev.rips } : {}), ...(prev?.rippedT !== undefined ? { rippedT: prev.rippedT } : {}), ...(prev?.clubbedT !== undefined ? { clubbedT: prev.clubbedT } : {}), ...(prev?.regainT !== undefined ? { regainT: prev.regainT } : {}) };
   const F = H?.fight;
   const was = prev as HandState | undefined;
   // (p50: knocked, by a knock his state has that he has not taken yet, then for the knock's time)
@@ -1469,8 +1515,8 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
   if (RP && prev?.doing === 'repunching' && prev.rePunch) {
     const w = prev.rePunch;
     if (w.stage === 'load') {
-      if (t - w.stageT < RP.loadS - 1e-9) return { doing: 'repunching', since: prev.since, ...keep, rePunch: w };
-      return { doing: 'repunching', since: prev.since, ...keep, rePunch: { n: w.n, stage: 'punch', stageT: t, inside: H?.gapOpen ?? false, ...(H?.palmL ? { fromL: H.palmL } : {}) } };
+      if (t - w.stageT < (w.regain && F?.regain ? F.regain.loadS : RP.loadS) - 1e-9) return { doing: 'repunching', since: prev.since, ...keep, rePunch: w };
+      return { doing: 'repunching', since: prev.since, ...keep, rePunch: { n: w.n, stage: 'punch', stageT: t, inside: H?.gapOpen ?? false, ...(H?.palmL ? { fromL: H.palmL } : {}), ...(w.regain ? { regain: true as const, ...(H?.regainPassL ? { passL: H.regainPassL } : {}) } : {}) } };
     }
     const done = F!.body ? { punchedT: t } : {};
     if (was?.on) return { doing: 'home', since: t, ...keep, ...done };
@@ -1478,6 +1524,8 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
     if (F!.refit) return { doing: 'refitting', since: t, ...keep, ...done, ...(F!.refit.path && H?.palmL ? { fromL: H.palmL } : {}) };
     return { doing: 'home', since: t, ...keep, ...done };
   }
+  // (p58, `regain`: due, a re-punch from where the hand is, its load the regain's drop, not counted as one asked for)
+  if (RP && F?.regain && H?.regainDue !== undefined) return { doing: 'repunching', since: t, ...keep, regainT: H.regainDue, rePunch: { n: prev?.rePunches ?? 0, stage: 'load', stageT: t, regain: true, ...(H.palmL ? { fromL: H.palmL } : {}) } };
   if (RP && H?.rePunchDue) return { doing: 'repunching', since: t, ...keep, rePunches: H.rePunchDue.n + 1, rePunch: { n: H.rePunchDue.n, stage: 'load', stageT: t, ...(H.palmL ? { fromL: H.palmL } : {}) } };
   // (p50: swiping, the raise over his arm then the chop through it; done, at home)
   const S = F?.swipe;
@@ -2809,6 +2857,11 @@ export class BlockController implements Controller {
   private rideT: number | null = null;
   /** Per arm: when its punch left the ready point (null: not punching). */
   private punchedAt: Record<ArmSide, number | null> = { left: null, right: null };
+  /** Plan 16 (p58, `HandRegain`): his man's rip as last seen (since when, and whether it lifted), and the last stop of his man's move (s) and which hand regains first. */
+  private hisRip: { since: number; lifted: boolean } | null = null;
+  private stopPending: { endT: number; since: number } | null = null;
+  private stopT: number | null = null;
+  private stopFirst: ArmSide | null = null;
   /** Per arm: its palm was on him at the last decision. */
   private wasOn: Record<ArmSide, boolean> = { left: false, right: false };
   /** Striking (a profile with a strike), per arm: its shoulder-to-palm length at the last decision and when (s), and how fast it was extending while free (m/s). */
@@ -2857,7 +2910,7 @@ export class BlockController implements Controller {
     const Aw = arcOf(F, w);
     const through = Aw && L ? arcThrough(L, Aw) : pts?.through;
     // (a swipe due first)
-    const { rePunchDue, ...rpRest } = rp as Pick<HandStep, 'rePunchDue' | 'gapOpen'>;
+    const { rePunchDue, ...rpRest } = rp as Pick<HandStep, 'rePunchDue' | 'gapOpen' | 'regainDue' | 'regainPassL'>;
     return nextHand(prev, pu, ctx.t, {
       fight: F,
       ...(due ? { due } : rePunchDue ? { rePunchDue } : {}),
@@ -2876,17 +2929,28 @@ export class BlockController implements Controller {
    * open: the punch's way from where the hand is to the inside aim through the point under his man's forearm keeps the
    * re-punch's `clearM` of that arm (`punchClearM`).
    */
-  private rePunchStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean, dir: Vec3, mine: Vec3, his: Vec3): Pick<HandStep, 'rePunchDue' | 'gapOpen'> {
+  private rePunchStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean, dir: Vec3, mine: Vec3, his: Vec3): Pick<HandStep, 'rePunchDue' | 'gapOpen' | 'regainDue' | 'regainPassL'> {
     const RP = this.profile.handFight!.rePunch!;
     const reqs = (this.spec.request.rePunches ?? []).filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
     const n = prev?.rePunches ?? 0;
     const req = reqs[n];
-    const out: Pick<HandStep, 'rePunchDue' | 'gapOpen'> = {};
+    const out: Pick<HandStep, 'rePunchDue' | 'gapOpen' | 'regainDue' | 'regainPassL'> = {};
     if (req && free && ctx.t + 1e-9 >= req.atS) out.rePunchDue = { n };
+    // (p58, `regain`: after his man's move is stopped, this hand's turn come, at home or re-fitting, his man square in
+    // front, once per stop)
+    const RG = this.profile.handFight!.regain;
+    const T0 = this.stopT;
+    if (RG && T0 !== null && prev?.regainT !== T0 && (prev?.doing === 'home' || prev?.doing === 'refitting') && this.regainFront(ctx)) {
+      const at = T0 + (side === this.stopFirst ? RG.firstS : RG.secondS);
+      if (ctx.t + 1e-9 >= at && ctx.t <= T0 + RG.withinS + 1e-9) out.regainDue = T0;
+    }
     if (prev?.doing === 'repunching' && prev.rePunch?.stage === 'load') {
       const way = this.punchWay(ctx, side, true, dir, mine, his);
       const a = ctx.observed.arms[this.spec.request.target]?.[side === 'right' ? 'left' : 'right'];
       out.gapOpen = !!way && !!a && punchClearM(way.from, way.pass, way.to, [[a.shoulderWorld, a.elbowWorld]]) >= RP.clearM;
+      // (p58, a regain's: the point its punch passes under his forearm, to hold)
+      const hb = ctx.observed.bodies[this.spec.request.target];
+      if (prev.rePunch.regain && way && hb) out.regainPassL = qInvRot(hb.rotation, sub(way.pass, hb.position));
     }
     return out;
   }
@@ -2965,6 +3029,53 @@ export class BlockController implements Controller {
   }
 
   /**
+   * Plan 16 (p58, `HandRegain`): on offense, his man's rip seen ending without lifting his arm (neither past), then his man
+   * square in front of him within `withinS`: the stop, then, and the hand to regain first (the one his man's move knocked
+   * last since his rip began, else the one on his man's side).
+   */
+  private watchStop(ctx: ControllerContext, wasHands: Record<ArmSide, HandState> | undefined): void {
+    if (blockSide(this.spec.request) !== 'offense') return;
+    const R = this.spec.request;
+    const hh = ctx.observed.block?.[R.target]?.target === ctx.self ? ctx.observed.block[R.target].hands : undefined;
+    const ripping = !!hh && SIDES.some((s) => hh[s]?.doing === 'ripping');
+    const ripSince = Math.min(...SIDES.map((s) => (hh?.[s]?.doing === 'ripping' ? hh[s].since : Infinity)));
+    const lifted = !!hh && SIDES.some((s) => hh[s]?.doing === 'ripping' && (hh[s].rip?.liftT !== undefined || hh[s].rip?.clubT !== undefined));
+    if (ripping) {
+      this.hisRip = { since: Math.min(this.hisRip?.since ?? Infinity, ripSince), lifted: !!this.hisRip?.lifted || lifted };
+      return;
+    }
+    const was = this.hisRip;
+    this.hisRip = null;
+    const past = ctx.observed.block?.[ctx.self]?.space?.pastT !== undefined || ctx.observed.block?.[R.target]?.space?.pastT !== undefined;
+    if (was && !was.lifted && !past) this.stopPending = { endT: ctx.t, since: was.since };
+    // (the stop: his rip ended unlifted, and his man square in front of him)
+    const P0 = this.stopPending;
+    if (!P0) return;
+    if (past || ctx.t > P0.endT + this.profile.handFight!.regain!.withinS + 1e-9) {
+      this.stopPending = null;
+      return;
+    }
+    if (!this.regainFront(ctx)) return;
+    this.stopPending = null;
+    this.stopT = ctx.t;
+    const kn = SIDES.map((s) => ({ s, t: wasHands?.[s]?.knock?.t ?? -Infinity })).filter((k) => k.t >= P0.since - 1e-9).sort((a, b) => b.t - a.t);
+    const me = ctx.observed.bodies[ctx.self];
+    const him = ctx.observed.bodies[R.target];
+    const fwd = me ? levelForwardOf(me.rotation) : v3(0, 0, 1);
+    const onLeft = !!me && !!him && dot(sub(him.position, me.position), v3(fwd.z, 0, -fwd.x)) >= 0;
+    this.stopFirst = kn.length ? kn[0].s : onLeft ? 'left' : 'right';
+  }
+
+  /** Plan 16 (p58, `HandRegain`): his man square in front of him (`HandSides.hold`'s front and square; without sides, in front), as observed. */
+  private regainFront(ctx: ControllerContext): boolean {
+    const me = ctx.observed.bodies[ctx.self];
+    const him = ctx.observed.bodies[this.spec.request.target];
+    const HH = this.profile.handFight!.sides?.hold;
+    if (!me || !him) return false;
+    return !HH || squareInFront(HH, me.position, levelForwardOf(me.rotation), him.position, levelForwardOf(him.rotation));
+  }
+
+  /**
    * Plan 16 (p52, `HandRePunch`): the punch's way for his hand `side` (world): from where the hand is, through the point
    * under his man's forearm on that side, onto the inside lane's aim (`inside`), or straight onto his own lane's aim. Null:
    * unobserved.
@@ -2994,12 +3105,21 @@ export class BlockController implements Controller {
     const L = this.levelAt(ctx, side);
     if (!L) return null;
     const from = w.fromL ? levelWorld(L, w.fromL) : undefined;
+    // (p58, `HandRegain`: a regain's load, a short drop off where the hand began)
+    const RG = this.profile.handFight!.regain;
+    if (w.stage === 'load' && w.regain && RG && from) {
+      const W = add(addScaled(from, L.fwd, -RG.backM), v3(0, -RG.dropM, 0));
+      return curveAt(from, scale(add(from, W), 0.5), W, easeMinJerk((ctx.t - w.stageT) / RG.loadS));
+    }
     if (w.stage === 'load') {
       const W = rePunchLoad(L, RP);
       const F0 = from ?? W;
       return curveAt(F0, rePunchLoadPull(L, RP, F0, W), W, easeMinJerk((ctx.t - w.stageT) / RP.loadS));
     }
-    const way = this.punchWay(ctx, side, !!w.inside, dir, mine, his, from ?? rePunchLoad(L, RP));
+    const way0 = this.punchWay(ctx, side, !!w.inside, dir, mine, his, from ?? rePunchLoad(L, RP));
+    // (p58, a regain's punch inside: through the point under his forearm as it began, held in his body's frame)
+    const hb = ctx.observed.bodies[this.spec.request.target];
+    const way = way0 && w.inside && w.passL && hb ? { ...way0, pass: add(hb.position, qRot(hb.rotation, w.passL)) } : way0;
     if (!way) return null;
     return curveAt(way.from, curveThrough(way.from, way.pass, way.to), way.to, easeMinJerk((ctx.t - w.stageT) / RP.punchS));
   }
@@ -3254,6 +3374,8 @@ export class BlockController implements Controller {
     // the hands: up while closing, punched on from the punch gap (or engaged), pulled back to re-arm when one came off
     const punch = phase === 'engaged' || gap <= P.punchGapM;
     // (p50, `handFight`: what each hand is doing, for his engaged state; a swipe or a knocked hand takes its arm)
+    // (p58, `regain`: his man's move stopped)
+    if (HF?.regain) this.watchStop(ctx, wasHands);
     const handIntents = HF ? { left: this.handNow(ctx, 'left', wasHands?.left, pu, phase, dir, me.position, him.position), right: this.handNow(ctx, 'right', wasHands?.right, pu, phase, dir, me.position, him.position) } : undefined;
     const arms: Partial<Record<ArmSide, ArmIntent>> = {};
     // (p55, `rip`: a rip under way, the rusher turning the corner: along the blocker's line to the point, out at the edge)

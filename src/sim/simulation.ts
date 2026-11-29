@@ -1276,7 +1276,7 @@ export class Simulation {
         if (h.doing === 'swiping' && w?.doing !== 'swiping') this.emit('handSwipe', pl.id, { hand: s, at: h.swipe!.at, n: h.swipe!.n, target: tid ?? null });
         if (w?.doing === 'swiping' && h.doing !== 'swiping') this.emit('handSwipeEnd', pl.id, { hand: s, at: w.swipe!.at, n: w.swipe!.n, hit: w.hit !== undefined && w.hit >= w.since, heldS: round(this.t - w.since, 4) });
         // (p52, the re-punch: begun, its punch thrown (inside: its gap open), ended (landed: on him))
-        if (h.doing === 'repunching' && w?.doing !== 'repunching') this.emit('handRePunch', pl.id, { hand: s, n: h.rePunch!.n, target: tid ?? null });
+        if (h.doing === 'repunching' && w?.doing !== 'repunching') this.emit('handRePunch', pl.id, { hand: s, n: h.rePunch!.n, target: tid ?? null, ...(h.rePunch!.regain ? { regain: true } : {}) });
         if (h.rePunch?.stage === 'punch' && w?.rePunch?.stage === 'load') this.emit('handRePunchThrown', pl.id, { hand: s, n: h.rePunch.n, inside: !!h.rePunch.inside });
         // (p55, the rip: begun, driven, running past, ended (lifted: his man's arm; ran: past or back in front))
         if (h.doing === 'ripping' && w?.doing !== 'ripping') this.emit('handRip', pl.id, { hand: s, n: h.rip!.n, target: tid ?? null });
