@@ -295,8 +295,8 @@ export function limitReportOf(host: EvidenceHost, pl: PlayerRuntime): Record<str
   };
 }
 
-// (p59: with the throw clock, when the ball was out and the rep's result)
-const repOf = (r: SpaceState) => ({ pastT: r.pastT !== undefined ? round(r.pastT, 4) : null, reachedT: r.reachedT !== undefined ? round(r.reachedT, 4) : null, closestM: round(r.closestM, 4), offM: round(r.offM, 4), aheadM: round(r.aheadM, 4), ...(r.ballOutT !== undefined ? { ballOutT: round(r.ballOutT, 4), won: r.won } : {}) });
+// (p59: with the throw clock, when the ball was out and the rep's result; p61: with `driven`, when the blocker was driven to the point and the rep's result)
+const repOf = (r: SpaceState) => ({ pastT: r.pastT !== undefined ? round(r.pastT, 4) : null, reachedT: r.reachedT !== undefined ? round(r.reachedT, 4) : null, closestM: round(r.closestM, 4), offM: round(r.offM, 4), aheadM: round(r.aheadM, 4), ...(r.ballOutT !== undefined ? { ballOutT: round(r.ballOutT, 4), won: r.won } : {}), ...(r.drivenT !== undefined ? { drivenT: round(r.drivenT, 4), won: r.won } : {}) });
 
 export function summaryOf(host: EvidenceHost): Record<string, unknown> {
   // (plan 16 p53: a hand fight with sides, each blocker's hands' holds kept outside a hold's conditions, s; absent without)

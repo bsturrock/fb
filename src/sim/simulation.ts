@@ -1300,7 +1300,8 @@ export class Simulation {
    * Plan 16 (p55, `BlockSpace`): one substep of a man's space state (`nextSpace`) from the pair's centres (their bodies as
    * they stand) and his request's point; the blocker is the offense man, the rusher the defense. His man down, the
    * rusher's distance to the point goes on (his facts against the blocker as they last were); the blocker's stops. Events:
-   * `spacePast`, `spaceReached`; (p59, the request's `ballOutT`) `ballOut`, with the rep's result.
+   * `spacePast`, `spaceReached`; (p59, the request's `ballOutT`) `ballOut`, with the rep's result; (p61, the space's
+   * `driven`) `spaceDriven`, the blocker driven to the point, with the rep's result.
    */
   private advanceSpace(pl: PlayerRuntime, st: BlockState, R: BlockRequest, S: BlockSpace): void {
     const side = blockSide(R);
@@ -1309,20 +1310,25 @@ export class Simulation {
     const mine = vc(pl.proxy.body.translation());
     const was = st.space;
     let f: SpaceFacts;
+    // (p61, `driven`: the blocker's centre to the point, both men up)
+    let blockerM: number | undefined;
     if (!him || him.rag || him.controlMode !== 'supported') {
       if (side === 'offense' || !was) return;
       f = { offM: was.offM, aheadM: was.aheadM, toPointM: len(horiz(sub(R.point, mine))) };
     } else {
       const his = vc(him.proxy.body.translation());
       f = side === 'offense' ? spaceFacts(mine, his, R.point) : spaceFacts(his, mine, R.point);
+      if (S.driven) blockerM = len(horiz(sub(R.point, side === 'offense' ? mine : his)));
     }
-    const sp = nextSpace(was, f, this.t, S, R.ballOutT);
+    const sp = nextSpace(was, f, this.t, S, R.ballOutT, blockerM);
     st.space = sp;
     pl.spaceRep = sp;
     const rusher = side === 'defense' ? pl.id : R.target;
     if (sp.pastT !== undefined && was?.pastT === undefined) this.emit('spacePast', pl.id, { rusher, offM: round(sp.offM, 4), aheadM: round(sp.aheadM, 4) });
     if (sp.reachedT !== undefined && was?.reachedT === undefined) this.emit('spaceReached', pl.id, { rusher, toPointM: round(sp.toPointM, 4) });
     // (p59, the throw clock: the ball out, the rep's result)
+    // (p61, `driven`: the blocker driven to the point, the rep's result)
+    if (sp.drivenT !== undefined && was?.drivenT === undefined) this.emit('spaceDriven', pl.id, { rusher, won: sp.won, blockerToPointM: round(blockerM ?? NaN, 4), offM: round(sp.offM, 4), aheadM: round(sp.aheadM, 4) });
     if (sp.ballOutT !== undefined && was?.ballOutT === undefined) this.emit('ballOut', pl.id, { rusher, won: sp.won, toPointM: round(sp.toPointM, 4), offM: round(sp.offM, 4), aheadM: round(sp.aheadM, 4) });
   }
 

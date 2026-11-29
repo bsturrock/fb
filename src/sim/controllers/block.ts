@@ -131,7 +131,28 @@ export interface BlockSpace {
   set?: SpaceSet;
   /** (p59) how both men stop once the ball is out (`BallOut`, the request's `ballOutT`); absent, they play on */
   ballOut?: BallOut;
+  /** (p61) the rep's second result, the blocker driven back to the point (`SpaceDriven`); absent, none */
+  driven?: SpaceDriven;
 }
+
+/**
+ * Plan 16 (p61, `BlockSpace.driven`): the rep's second result, the blocker driven back to the point (bull-rush film: of
+ * seven bulls four end with the rusher still on the blocker's chest and the blocker's back driven into the quarterback,
+ * 1.7-2.1 s after contact). Once the blocker's centre is within `reachM` of the point with the rusher still on him (not
+ * past, his centre within `onM` of the blocker's and in front of him) and the ball not yet out, the rep is over: the
+ * rusher's (`SpaceState.drivenT`, `won`), and with the space's `ballOut` both men ease off and stand from then as from a
+ * ball out. Whichever comes first decides: the ball out after it decides nothing, and a ball out first as before.
+ */
+export interface SpaceDriven {
+  reachM: number;
+  onM: number;
+}
+
+/**
+ * Plan 16 (p61): the first driven result: the blocker's centre within 0.8 m of the point (his back about 0.65 m from it, at
+ * a quarterback standing there), the rusher's centre within 1.2 m of his.
+ */
+export const DRIVEN_V1: SpaceDriven = { reachM: 0.8, onM: 1.2 };
 
 /**
  * Plan 16 (p59, `BlockSpace.ballOut`): the rep over (pass-rush film: once the quarterback's ball is out both men ease off
@@ -357,21 +378,34 @@ export interface SpaceState extends SpaceFacts {
   closestM: number;
   /** (p59, the throw clock, `BlockRequest.ballOutT`) when the ball was out; absent: not yet, or no clock */
   ballOutT?: number;
-  /** (p59) the rep's result once the ball is out: the rusher's if he had reached the point by then, the blocker's if not */
+  /** (p59) the rep's result once the ball is out: the rusher's if he had reached the point by then, the blocker's if not; (p61) the rusher's once he drove the blocker there (`drivenT`) */
   won?: 'blocker' | 'rusher';
+  /** (p61, `BlockSpace.driven`) when the blocker was driven back to the point, the rusher still on him, the ball not out; absent: not */
+  drivenT?: number;
 }
 
 /**
  * Plan 16 (p55): one substep of the space state (`SpaceState`) from the last (`was`; undefined: none yet), the facts now, at
- * `t`; (p59) with the throw clock's `ballOutT`, the ball out and the rep's result from then on.
+ * `t`; (p59) with the throw clock's `ballOutT`, the ball out and the rep's result from then on; (p61, `driven`) with
+ * `blockerToPointM`, the blocker's centre to the point now, the blocker driven there and the rep's result.
  */
-export function nextSpace(was: SpaceState | undefined, f: SpaceFacts, t: number, S: BlockSpace, ballOutT?: number): SpaceState {
+export function nextSpace(was: SpaceState | undefined, f: SpaceFacts, t: number, S: BlockSpace, ballOutT?: number, blockerToPointM?: number): SpaceState {
   const pastT = was?.pastT ?? (f.aheadM >= 0 ? t : undefined);
   const reachedT = was?.reachedT ?? (f.toPointM <= S.reachM ? t : undefined);
-  const outT = was?.ballOutT ?? (ballOutT !== undefined && t + 1e-9 >= ballOutT ? t : undefined);
-  const won = was?.won ?? (outT !== undefined ? (reachedT !== undefined ? 'rusher' : 'blocker') : undefined);
-  return { ...f, side: was?.side ?? (f.offM >= 0 ? 1 : -1), closestM: Math.min(was?.closestM ?? Infinity, f.toPointM), ...(pastT !== undefined ? { pastT } : {}), ...(reachedT !== undefined ? { reachedT } : {}), ...(outT !== undefined ? { ballOutT: outT, won } : {}) };
+  const outT = was?.ballOutT ?? (was?.drivenT === undefined && ballOutT !== undefined && t + 1e-9 >= ballOutT ? t : undefined);
+  // (p61, `driven`: the blocker at the point with the rusher still on him, the ball not out)
+  const D = S.driven;
+  const drivenT = was?.drivenT ?? (D && outT === undefined && blockerToPointM !== undefined && blockerToPointM <= D.reachM && pastT === undefined && f.aheadM < 0 && Math.hypot(f.offM, f.aheadM) <= D.onM ? t : undefined);
+  const won = was?.won ?? (outT !== undefined ? (reachedT !== undefined ? 'rusher' : 'blocker') : drivenT !== undefined ? 'rusher' : undefined);
+  return { ...f, side: was?.side ?? (f.offM >= 0 ? 1 : -1), closestM: Math.min(was?.closestM ?? Infinity, f.toPointM), ...(pastT !== undefined ? { pastT } : {}), ...(reachedT !== undefined ? { reachedT } : {}), ...(outT !== undefined ? { ballOutT: outT, won } : {}), ...(drivenT !== undefined ? { drivenT, won } : {}) };
 }
+
+/**
+ * Plan 16 (p59, p61): when the rep was over for a man (s): the blocker driven to the point (his space state's `drivenT`)
+ * or the ball out (the request's `ballOutT`), whichever came first; undefined, not yet.
+ */
+export const repOverT = (R: BlockRequest, sp: Pick<SpaceState, 'drivenT'> | undefined, t: number): number | undefined =>
+  sp?.drivenT !== undefined ? sp.drivenT : R.ballOutT !== undefined && t + 1e-9 >= R.ballOutT ? R.ballOutT : undefined;
 
 /** Plan 16 (p55, `BlockSpace`, `HandHold`): the rusher in front of the blocker by space: not off his centre by half a man, not past. Without space, in front. */
 export const spaceFront = (S: BlockSpace | undefined, sp: Pick<SpaceState, 'offM' | 'pastT'> | undefined): boolean => !S || !sp || (Math.abs(sp.offM) < S.halfManM && sp.pastT === undefined);
@@ -3567,9 +3601,10 @@ export class BlockController implements Controller {
     const role = SP ? (sideOf === 'defense' ? 'rusher' : sideOf === 'offense' ? 'blocker' : undefined) : undefined;
     const sp = role && ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].space : undefined;
     const myBody = ctx.bodies[ctx.self];
-    // (p59, `ballOut`: the ball out, his effort eased off to nothing)
-    const BO = SP?.ballOut && R.ballOutT !== undefined && ctx.t + 1e-9 >= R.ballOutT ? SP.ballOut : undefined;
-    const outW = BO ? clamp((ctx.t - R.ballOutT!) / BO.easeS, 0, 1) : 0;
+    // (p59, `ballOut`: the ball out, his effort eased off to nothing; p61, `driven`: or the blocker driven to the point)
+    const overT = repOverT(R, sp, ctx.t);
+    const BO = SP?.ballOut && overT !== undefined ? SP.ballOut : undefined;
+    const outW = BO ? clamp((ctx.t - overT!) / BO.easeS, 0, 1) : 0;
     const effort = clamp(R.effort, 0, 1) * (1 - outW);
     // (the free rusher's run and the beaten blocker's chase slowed with it)
     const eased = (I: PlayerIntent): PlayerIntent => (BO && I.locomotion ? { ...I, locomotion: { ...I.locomotion, desiredVelocityWorld: scale(I.locomotion.desiredVelocityWorld, 1 - outW) } } : I);
@@ -3580,7 +3615,7 @@ export class BlockController implements Controller {
       return role === 'rusher' && me ? eased(this.toPoint(SP!, R.point!, me, myBody, sp, ctx.t, ctx)) : stand('block:over');
     }
     // (p59, `ballOut`: the rep over, he stands)
-    if (BO && ctx.t + 1e-9 >= R.ballOutT! + BO.offS) return this.spaceStill(me, myBody, 1, 'block:ballOut');
+    if (BO && ctx.t + 1e-9 >= overT! + BO.offS) return this.spaceStill(me, myBody, 1, sp?.drivenT !== undefined ? 'block:driven' : 'block:ballOut');
     const d = horiz(sub(him.position, me.position));
     const dist = len(d);
     const dir = norm(d, this.lastFacing);
