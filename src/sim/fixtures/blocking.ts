@@ -468,6 +468,19 @@ export const BL_SCENES: BlockSceneOpts[] = [
     handFight: HANDS_V9,
     point: { x: 0, behindM: 6.4, space: LATE_READS_RIP_V2 },
   },
+  {
+    id: 'BL-F17-clubWin',
+    title: "Club and run, the club wins alone: BL-F15's set (A holds at 0.5, B rushes at 0.6 shaded 0.35 m to A's outside, the snap at 3.3 s, the point 6.4 m behind A; 10 s) on HANDS_V10 against a quicker slide (MID_SLIDE_RIDE: A slides at up to 1 m/s, where BL-F15's rip is stopped); from 3.9 s B winds his right up wide and clubs A's left arm at 4.15 s, his left shoulder dipped, and runs the corner off it with no rip (RipRequest.clubRun): past at 4.87 s, at the point at 5.83 s; A knocked aside, beaten, turns and chases; nobody falls (p58)",
+    A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3),
+    B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.0, hand: 'left', clubRun: true }] },
+    sepM: 2,
+    offsetX: 0.35,
+    durationS: 10,
+    ...NEWER_SET,
+    toeOut: true,
+    handFight: HANDS_V10,
+    point: { x: 0, behindM: 6.4, space: MID_SLIDE_RIDE, roomM: 8 },
+  },
 ];
 
 /** The BL family: the scenes, and the off-centre one mirrored (BL-F6). */

@@ -1,7 +1,7 @@
 // Plan 16 (p58), tracked defects (rule 5) the club's flip reached: mechanisms its moved trajectories run into, each on a
 // full-state capture a little before it (tests/data/state; how to capture: tests/README.md). Each test pins the defect
 // present in its captured state and fails once the defect is gone from it (it then becomes the fix's test, with its fault
-// twin). The twin shows the club is not the cause: the same state under HANDS_V9 (the club over by then).
+// twin). The twins: the same state under HANDS_V9 (the rip's own chop in place of the club).
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { HANDS_V9, type BlockHandFight } from '../src/sim/controllers/block';
@@ -30,9 +30,9 @@ async function snaps(sim: Simulation, toS: number): Promise<string[]> {
   return out;
 }
 
-/** BL-F15-rip as registered, both men's hand fight `F` in place of its own. */
-const withHands = (F: BlockHandFight): FixtureDef => {
-  const R = FIX('BL-F15-rip');
+/** A registered BL fixture (default BL-F15-rip), both men's hand fight `F` in place of its own. */
+const withHands = (F: BlockHandFight, id = 'BL-F15-rip'): FixtureDef => {
+  const R = FIX(id);
   return {
     ...R,
     players: R.players.map((p) => {
@@ -56,5 +56,21 @@ describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
     expect(on.every((x) => Number(x.split(' ')[0]) > 4.48 && Number(x.split(' ')[0]) < 4.6)).toBe(true);
     const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.2);
     expect(v9).toEqual(on);
+  });
+
+  // WIND_UP_ELBOW_WHIP. BL-F17-clubWin (HANDS_V10): the club's wind-up goes from B's palm in front of his chest to 40 cm out
+  // beside his shoulder along the swipe's curve, which passes within about 22 cm of the shoulder; his arm folds and its
+  // elbow swings round 0.40 m in one frame (his right shoulder 74 rad/s at 4.000 s, the visible meter's one supported snap
+  // in the scene). The same whip in BL-F15-rip (0.26 m, 51 rad/s at 4.000 s) stays under the meter. Twin: the same state
+  // (captured at 3.85 s, before the wind-up) under HANDS_V9, the rip's own chop (7 cm wound up, 0.07 s): his right
+  // shoulder at most 35 rad/s, no snap. A fix, the wind-up swept round the shoulder (parked: its moved trajectories make a
+  // man fall), takes it to 24 rad/s.
+  it('WIND_UP_ELBOW_WHIP present (BL-F17-clubWin from 3.85 s): B\'s right shoulder snaps in the club\'s wind-up, not under HANDS_V9\'s chop (twin)', { timeout: 120000 }, async () => {
+    const cap = loadState('tests/data/state/BL-F17-clubWin@231.json.gz');
+    const on = await snaps(await resumeState(cap), 4.4);
+    expect(on.filter((x) => x.includes('rightShoulder')).length).toBeGreaterThanOrEqual(1);
+    expect(on.every((x) => Number(x.split(' ')[0]) > 3.95 && Number(x.split(' ')[0]) < 4.1)).toBe(true);
+    const v9 = await snaps(await resumeState(cap, { def: withHands(HANDS_V9, 'BL-F17-clubWin'), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 4.4);
+    expect(v9).toEqual([]);
   });
 });
