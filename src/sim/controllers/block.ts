@@ -157,7 +157,8 @@ export interface BallOut {
  * contest), his pull for the edge at most
  * `edgeMps` (he drives through the blocker for the point, held at arm's length, not round him in a strafe), and while a
  * palm of the blocker's is on him his trunk is pitched onto those arms (`press`: his legs' lean, and his hinge at least
- * `hingeDeg`, the hinge's bound raised to it; the film's rusher pitched 40-50 deg with his legs trailing). He strikes nothing: until he
+ * `hingeDeg`, the hinge's bound raised to it; the film's rusher pitched 40-50 deg with his legs trailing); (p60) without
+ * either, engaged, the block's own (a rusher with a move works the edge from the corner). He strikes nothing: until he
  * is engaged his hands are carried low and outside (`hands`, as `BlockProfile.ready` is placed), then they go on as the
  * block's own (the film: the rusher's hands low and outside at the body's overlap, then pressing the blocker's near arm).
  */
@@ -167,8 +168,10 @@ export interface SpaceCharge {
   aheadM: number;
   faceFarM: number;
   faceNearM: number;
-  edgeMps: number;
-  press: { leanDeg: number; hingeDeg: number };
+  /** (p60) absent: engaged, his pull for the edge the rush's own (`BlockSpace.rush`: a move rep's rusher works the edge) */
+  edgeMps?: number;
+  /** (p60) absent: engaged, not pitched onto his man's arms (the block's own trunk) */
+  press?: { leanDeg: number; hingeDeg: number };
   hands: { forwardM: number; x: number; y: number };
   meet: { mps: number; atM: number; brakeMps2: number };
 }
@@ -288,6 +291,15 @@ export const CHARGE_V1: SpaceCharge = { mps: 5.5, cornerM: 0.6, aheadM: 0.6, fac
  * ran onto him before his arms were out and struck first). At arm's length centre to centre, as the hold holds them.
  */
 export const CHARGE_V2: SpaceCharge = { ...CHARGE_V1, aheadM: 1.1 };
+
+/**
+ * Plan 16 (p60): the charge of a rusher with a move (pass-rush film: the club, the rip; the rusher arrives at the
+ * blocker's outside shoulder and works the edge from there, he does not lean on the arms): CHARGE_V2 for the corner 1.0 m
+ * out from the blocker's centre (his own centre a man outside the blocker's, not at his shoulder), with no engaged parts:
+ * engaged, his pull for the edge the rush's own and his trunk the block's own (CHARGE_V2's held edge and press squared
+ * him up on the blocker's arms, so a rip was never thrown: he was never off the blocker's centre by half a man).
+ */
+export const CHARGE_MOVE_V1: SpaceCharge = { mps: CHARGE_V2.mps, cornerM: 1.0, aheadM: CHARGE_V2.aheadM, faceFarM: CHARGE_V2.faceFarM, faceNearM: CHARGE_V2.faceNearM, hands: CHARGE_V2.hands, meet: CHARGE_V2.meet };
 
 /**
  * Plan 16 (p59): the first kick slide (`SpaceSet`; passpro film): back toward the point at up to 2.2 m/s, braked at 4 m/s2
@@ -3422,7 +3434,7 @@ export class BlockController implements Controller {
     const slide = SP?.slide.recoverMps !== undefined && SIDES.some((s) => (ctx.observed.block?.[R.target]?.hands?.[s]?.rips ?? 0) > 0) ? { ...SP.slide, maxMps: SP.slide.recoverMps } : SP?.slide;
     const across0 = role === 'blocker' ? slideAcross(slide!, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
     // (p59, `charge.edgeMps`: engaged, the charging rusher drives through his man for the point, his pull for the edge held)
-    const across = role === 'rusher' && SP!.charge && phase !== 'approach' ? clampLen(across0, SP!.charge.edgeMps) : across0;
+    const across = role === 'rusher' && SP!.charge?.edgeMps !== undefined && phase !== 'approach' ? clampLen(across0, SP!.charge.edgeMps) : across0;
     const obs = ctx.observed.arms[ctx.self];
     const handOn = SIDES.some((side) => !!obs?.[side]?.pushId);
     // the punch as a strike (a profile with one): its phase from the last (his engaged state's) and what holds now
@@ -3521,7 +3533,7 @@ export class BlockController implements Controller {
     const engagedS = phase === 'engaged' ? ctx.t - (ctx.observed.block?.[ctx.self]?.since ?? ctx.t) : 0;
     const second = (side: ArmSide): boolean => !!outside && side !== outside && engagedS + 1e-9 < SP!.set!.secondS;
     // (p59, `charge.press`: the charging rusher engaged pitched onto his man's arms)
-    const PR = role === 'rusher' && SP!.charge && phase === 'engaged' && !BO ? SP!.charge.press : undefined;
+    const PR = role === 'rusher' && SP!.charge?.press && phase === 'engaged' && !BO ? SP!.charge.press : undefined;
     // (p46, the contest's `armsGive`: his palms' effort, given as he is stood up)
     const pushEffort = P.contest?.armsGive ? effort * (1 - sl) : effort;
     let along: number;
