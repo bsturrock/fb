@@ -1282,6 +1282,8 @@ export class Simulation {
         if (h.doing === 'ripping' && w?.doing !== 'ripping') this.emit('handRip', pl.id, { hand: s, n: h.rip!.n, target: tid ?? null });
         if (h.rip?.stage === 'drive' && w?.rip?.stage === 'load') this.emit('handRipDrive', pl.id, { hand: s, n: h.rip.n });
         if (h.rip?.stage === 'run' && w?.rip?.stage === 'drive') this.emit('handRipRun', pl.id, { hand: s, n: h.rip.n });
+        // (p58, a club and run: running past from the load, on the club)
+        if (h.rip?.stage === 'run' && w?.rip?.stage === 'load') this.emit('handRipRun', pl.id, { hand: s, n: h.rip.n, club: true });
         if (w?.doing === 'ripping' && h.doing !== 'ripping') this.emit('handRipEnd', pl.id, { hand: s, n: w.rip!.n, lifted: w.rip!.liftT !== undefined, ran: w.rip!.stage === 'run', heldS: round(this.t - w.since, 4) });
         if (w?.doing === 'repunching' && h.doing !== 'repunching') this.emit('handRePunchEnd', pl.id, { hand: s, n: w.rePunch!.n, landed: h.doing === 'home', lane: h.lane ?? null, heldS: round(this.t - w.since, 4) });
       }

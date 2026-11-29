@@ -301,6 +301,14 @@ export interface RePunchRequest {
 export interface RipRequest {
   atS: number;
   hand: ArmSide;
+  /**
+   * Plan 16 (p58): a club and run (pass-rush film: the club alone, no rip; his shoulder dips at the club and he runs the
+   * corner past the blocker's hip): the hand does not drive under his man's arm. It loads as a rip's (his shoulder down,
+   * `HandRip.loadS`) and once his other hand's chop (the club, under `BlockHandFight.club`) has met his man's arm, he runs
+   * past as after a rip's lift (`HandRipState.clubT`), the hand at the ready; the chop not met by the load's time and its
+   * close (`HandRip.closeS`), or he square in front of his man as it would run, the hand back on him. Absent, a rip.
+   */
+  clubRun?: true;
 }
 
 /** Plan 16 (p39): a lineman's pre-snap stance and his side of the ball. */
@@ -1016,7 +1024,7 @@ export const HANDS_V10: BlockHandFight = {
 };
 
 /** Plan 16 (p55, `HandRip`): his hands' rip lifted his man's arm and is under way (the drive past the lift, or the run past). */
-export const ripRunning = (H: Partial<Record<ArmSide, HandIntent>> | undefined): boolean => !!H && SIDES.some((s) => H[s]?.doing === 'ripping' && H[s]!.rip?.liftT !== undefined);
+export const ripRunning = (H: Partial<Record<ArmSide, HandIntent>> | undefined): boolean => !!H && SIDES.some((s) => H[s]?.doing === 'ripping' && (H[s]!.rip?.liftT !== undefined || H[s]!.rip?.clubT !== undefined));
 /** Plan 16 (p57, `HandRip.free`): his hands rip under a rip whose corner is his own from the throw. */
 export const ripFree = (H: Partial<Record<ArmSide, HandIntent>> | undefined, F: BlockHandFight | undefined): boolean => !!F?.rip?.free && !!H && SIDES.some((s) => H[s]?.doing === 'ripping');
 
@@ -1338,6 +1346,8 @@ export interface HandRipState {
   fromL?: Vec3;
   liftT?: number;
   passW?: Vec3;
+  /** Plan 16 (p58, `RipRequest.clubRun`): a club and run running past: when his other hand's chop met his man's arm (s). */
+  clubT?: number;
 }
 
 /**
@@ -1402,6 +1412,9 @@ export interface HandStep {
   passW?: Vec3;
   ripBack?: boolean;
   ripOn?: boolean;
+  /** Plan 16 (p58, `RipRequest.clubRun`): loading a club and run; and when his other hand's chop met his man's arm (s). */
+  clubRun?: boolean;
+  clubHitT?: number;
 }
 
 /**
@@ -1428,6 +1441,13 @@ export function nextHand(prev: HandState | HandIntent | undefined, pu: PunchStat
   if (RR && prev?.doing === 'ripping' && prev.rip) {
     const w = prev.rip;
     const back = (): HandIntent => ({ ...(F!.refit ? { doing: 'refitting' as const, ...(F!.refit.path && H?.palmL ? { fromL: H.palmL } : {}) } : { doing: 'home' as const }), since: t, ...keep, ...(F!.body ? { rippedT: t } : {}) });
+    if (w.stage === 'load' && H?.clubRun) {
+      // (p58, a club and run: loaded and the club met his arm, the run past; not met by the load's and its close's time, or
+      // square in front of him, back on him)
+      if (H.clubHitT === undefined || t - w.stageT < RR.loadS - 1e-9) return t - w.stageT < RR.loadS + RR.closeS - 1e-9 ? { doing: 'ripping', since: prev.since, ...keep, rip: w } : back();
+      if (H.ripSquare) return back();
+      return { doing: 'ripping', since: prev.since, ...keep, rip: { n: w.n, stage: 'run', stageT: t, clubT: H.clubHitT } };
+    }
     if (w.stage === 'load') {
       if (t - w.stageT < RR.loadS - 1e-9 || (!H?.ripReach && t - w.stageT < RR.loadS + RR.closeS - 1e-9)) return { doing: 'ripping', since: prev.since, ...keep, rip: w };
       // (square in front of him again as it would drive: not driven, the hand back on him)
@@ -2879,11 +2899,11 @@ export class BlockController implements Controller {
    * past, whether his man is back in front of him (off his centre by less than `run.backF` of half a man; without the
    * pair's facts, at once); and whether his other hand is ripping.
    */
-  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn'> {
+  private ripStep(ctx: ControllerContext, side: ArmSide, prev: HandState | undefined, free: boolean): Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn' | 'clubRun' | 'clubHitT'> {
     const RR = this.profile.handFight!.rip!;
     const reqs = (this.spec.request.rips ?? []).filter((w) => w.hand === side).sort((a, b) => a.atS - b.atS);
     const n = prev?.rips ?? 0;
-    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn'> = {};
+    const out: Pick<HandStep, 'ripDue' | 'ripReach' | 'ripSquare' | 'passW' | 'ripBack' | 'ripOn' | 'clubRun' | 'clubHitT'> = {};
     const mine = ctx.observed.block?.[ctx.self];
     const sp = mine?.target === this.spec.request.target ? mine.space : undefined;
     const SP = this.profile.space;
@@ -2891,6 +2911,13 @@ export class BlockController implements Controller {
     if (reqs[n] && free && atHalf && ctx.t + 1e-9 >= reqs[n].atS) out.ripDue = { n };
     if (prev?.doing === 'ripping' && prev.rip?.stage === 'load') {
       if (!atHalf) out.ripSquare = true;
+      // (p58, a club and run: his other hand's chop met his man's arm since its wind-up could have begun)
+      const q = reqs[prev.rip.n];
+      if (q?.clubRun) {
+        out.clubRun = true;
+        const o = ctx.observed.block?.[ctx.self]?.hands?.[side === 'right' ? 'left' : 'right'];
+        if (o?.hit !== undefined && o.hit >= q.atS - (this.profile.handFight!.club?.leadS ?? 0) - 1e-9) out.clubHitT = o.hit;
+      }
       const p = this.ripPassW(ctx, side);
       const o = ctx.observed.arms[ctx.self]?.[side];
       if (p && o && len(sub(p, o.shoulderWorld)) <= RR.reachM) out.ripReach = true;

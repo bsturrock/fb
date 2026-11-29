@@ -308,6 +308,8 @@ export const LATE_SLIDE_V2: BlockSpace = { ...SPACE_V2, id: 'space-v2-late-slide
 export const LATE_READS_RIP_V2: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-late-reads-rip', slide: { ...LATE_SLIDE_V2.slide, recoverMps: SPACE_V2.slide.maxMps } };
 /** Plan 16 (p57): LATE_SLIDE_V2 with the blocker beaten turning and riding the rusher (`BlockSpace.beaten`, RIDE_V1). */
 export const LATE_SLIDE_RIDE: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-late-slide-ride', beaten: RIDE_V1 };
+/** Plan 16 (p58): SPACE_V2 with the blocker's slide held to 1 m/s (half SPACE_V2's) and the beaten man's ride (RIDE_V1): quick enough to stop BL-F15's rip (A back in front of B as it would drive), not a club and run. */
+export const MID_SLIDE_RIDE: BlockSpace = { ...SPACE_V2, id: 'space-v2-mid-slide-ride', slide: { ...SPACE_V2.slide, maxMps: 1 }, beaten: RIDE_V1 };
 
 /**
  * Plan 16 (p49): the set the newer scenes run (BL-F9-threePoint, BL-F10-twoPointVsThree, BL-F11-runIn: every flag of p44 to
