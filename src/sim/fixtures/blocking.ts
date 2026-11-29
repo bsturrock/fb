@@ -307,6 +307,8 @@ export const LATE_READS_RIP: BlockSpace = { ...LATE_SLIDE, id: 'space-late-reads
 export const LATE_SLIDE_V2: BlockSpace = { ...SPACE_V2, id: 'space-v2-late-slide', slide: { ...SPACE_V2.slide, maxMps: 0.4 } };
 /** Plan 16 (p57): LATE_READS_RIP at the film's pace (on SPACE_V2). */
 export const LATE_READS_RIP_V2: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-late-reads-rip', slide: { ...LATE_SLIDE_V2.slide, recoverMps: SPACE_V2.slide.maxMps } };
+/** Plan 16 (p59): LATE_READS_RIP_V2 held to the ball (BALL_OUT_V1: once it is out both men ease off and stand). */
+export const LATE_READS_RIP_OUT: BlockSpace = { ...LATE_READS_RIP_V2, id: 'space-v2-late-reads-rip-out', ballOut: BALL_OUT_V1 };
 /** Plan 16 (p57): LATE_SLIDE_V2 with the blocker beaten turning and riding the rusher (`BlockSpace.beaten`, RIDE_V1). */
 export const LATE_SLIDE_RIDE: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-late-slide-ride', beaten: RIDE_V1 };
 /** Plan 16 (p58): SPACE_V2 with the blocker's slide held to 1 m/s (half SPACE_V2's) and the beaten man's ride (RIDE_V1): quick enough to stop BL-F15's rip (A back in front of B as it would drive), not a club and run. */
@@ -473,7 +475,7 @@ export const BL_SCENES: BlockSceneOpts[] = [
   },
   {
     id: 'BL-F16-ripStopped',
-    title: "Rip, stopped, at the film's pace: BL-F15's rip against a blocker who reads it (LATE_READS_RIP_V2: A's slide late, 0.4 m/s, until B begins the rip, then up to 2 m/s; 8 s); at 4.0 s B clubs A's left arm and dips to rip, but A slides back across him as he loads and the rip is driven into nothing under A's arm and given up (4.62 s); A stays in front of him, and his hands come back onto B inside one at a time (HANDS_V11): his knocked left on B's chest at 4.90 s, washing B's right arm out, his right on and pushing at 5.35 (p58; p57 his hands stayed wide around B; p55 at 4.6 s, given up undriven)",
+    title: "Rip, stopped, at the film's pace: BL-F15's rip against a blocker who reads it (LATE_READS_RIP_V2: A's slide late, 0.4 m/s, until B begins the rip, then up to 2 m/s; 8 s); at 4.0 s B clubs A's left arm and dips to rip, but A slides back across him as he loads and the rip is driven into nothing under A's arm and given up (4.62 s); A stays in front of him, and his hands come back onto B inside one at a time (HANDS_V11): his knocked left on B's chest at 4.90 s, washing B's right arm out, his right on and pushing at 5.35; the ball out at 6.7 s (3.4 s after the snap), the blocker's rep: both ease off and stand by 7.8 s (p59 the throw clock; p58; p57 his hands stayed wide around B; p55 at 4.6 s, given up undriven)",
     A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3),
     B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.0, hand: 'left' }] },
     sepM: 2,
@@ -484,7 +486,8 @@ export const BL_SCENES: BlockSceneOpts[] = [
     // (p58: HANDS_V11, A's hands back onto B inside one at a time once the rip is stopped; p57: BL-F15's rusher at the
     // film's pace against LATE_READS_RIP on SPACE_V2; p55: HANDS_V8, the rip at 4.6 s)
     handFight: HANDS_V11,
-    point: { x: 0, behindM: 6.4, space: LATE_READS_RIP_V2 },
+    // (p59: the ball out 3.4 s after the snap, the film's latest; the scene ends 1.3 s after, both men standing)
+    point: { x: 0, behindM: 6.4, space: LATE_READS_RIP_OUT, ballOutS: 3.4 },
   },
   {
     id: 'BL-F17-clubWin',
