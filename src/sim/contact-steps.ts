@@ -122,6 +122,8 @@ export interface ContactFoot {
   landM?: number;
   /** Plan 16 (p38): the landing ahead (m) the step this plant begins now takes (written by `gainOf`, read by `begin`). */
   nextLandM?: number;
+  /** Plan 16 (p60, a kick slide, `FootPlanInput.kick`): where this step's foot lifted (world, horizontal: y 0); absent, not one. */
+  fromW?: Vec3;
 }
 
 const SIDES: ArmSide[] = ['left', 'right'];
@@ -147,7 +149,9 @@ const landHeading = (inp: FootPlanInput, s: ArmSide): number => {
 };
 const stepTime = (plan: FootPlan, inp: FootPlanInput, L: number): number => {
   const M = plan.profile.steps!;
-  return clamp(L / (M.stepMps + M.travelK * len(hz(inp.vel))), M.minS, M.maxS);
+  // (plan 16 p60, a kick slide, `FootPlanInput.kick`: no step quicker than its own)
+  const lo = inp.kick ? Math.max(M.minS, inp.kick.minS) : M.minS;
+  return clamp(L / (M.stepMps + M.travelK * len(hz(inp.vel))), lo, Math.max(M.maxS, lo));
 };
 
 /**
@@ -227,7 +231,7 @@ export function stepFeet(plan: FootPlan, inp: FootPlanInput, ev: FootEvent[]): R
  * the shoe's centre (along the body heading) with the foot's radius, its other foot's side wall (no crossing) and its leg
  * from the hip there.
  */
-function aimOf(plan: FootPlan, s: ArmSide, inp: FootPlanInput, aheadS: number, landM = 0): { support: Vec3; want: Vec3; aim: Vec3; depthM: number; outrun: boolean } {
+function aimOf(plan: FootPlan, s: ArmSide, inp: FootPlanInput, aheadS: number, landM = 0, from?: Vec3): { support: Vec3; want: Vec3; aim: Vec3; depthM: number; outrun: boolean } {
   const P = plan.profile;
   const M = P.steps!;
   const sole = inp.groundY + inp.soleM;
@@ -246,7 +250,10 @@ function aimOf(plan: FootPlan, s: ArmSide, inp: FootPlanInput, aheadS: number, l
   const off = hz(sub(support, hip));
   const L = len(off);
   const outrun = L > rMax;
-  const want = outrun ? v3(hip.x + (off.x * rMax) / L, sole, hip.z + (off.z * rMax) / L) : support;
+  const want0 = outrun ? v3(hip.x + (off.x * rMax) / L, sole, hip.z + (off.z * rMax) / L) : support;
+  // (plan 16 p60, a kick slide, `FootPlanInput.kick`: a step's want within its length of where the foot lifted, `from`)
+  const kd = inp.kick && from ? hz(sub(want0, from)) : null;
+  const want = kd && len(kd) > inp.kick!.stepM ? v3(from!.x + (kd.x * inp.kick!.stepM) / len(kd), sole, from!.z + (kd.z * inp.kick!.stepM) / len(kd)) : want0;
   const h = landHeading(inp, s);
   const c = v3(Math.sin(h) * plan.shoe.centerFoot.z, 0, Math.cos(h) * plan.shoe.centerFoot.z);
   const o = plan.feet[other(s)];
@@ -267,11 +274,12 @@ function aimOf(plan: FootPlan, s: ArmSide, inp: FootPlanInput, aheadS: number, l
 /** Where, for a step from `from`: its time (from its length) and its aim for a landing then. */
 function aimFrom(plan: FootPlan, s: ArmSide, inp: FootPlanInput, from: Vec3, landM = 0): { support: Vec3; aim: Vec3; depthM: number; bound: boolean; outrun: boolean; T: number } {
   // (the length depends on the landing time and the time on the length: twice round from the shortest step)
+  // (plan 16 p60, a kick slide: the want within the step's length of `from`)
   const to = (T: number) => {
-    const a = aimOf(plan, s, inp, T, landM);
+    const a = aimOf(plan, s, inp, T, landM, inp.kick ? from : undefined);
     return { support: a.support, aim: a.aim, depthM: a.depthM, bound: isBound(plan, a.depthM), outrun: a.outrun };
   };
-  let T = plan.profile.steps!.minS;
+  let T = inp.kick ? Math.max(plan.profile.steps!.minS, inp.kick.minS) : plan.profile.steps!.minS;
   for (let i = 0; i < 2; i++) T = stepTime(plan, inp, dist(from, to(T).aim));
   return { ...to(T), T };
 }
@@ -381,7 +389,7 @@ function begin(plan: FootPlan, s: ArmSide, inp: FootPlanInput, ev: FootEvent[], 
   const { support, aim, depthM, bound, outrun, T } = aimFrom(plan, s, inp, f.target, landM);
   const L = dist(f.target, aim);
   const h0 = Math.max(0, f.target.y - (inp.groundY + inp.soleM));
-  f.contact = { T, h0, vy0: f.stepY.v, liftM: Math.max(0, M.liftM * clamp(L / M.maxStepM, 1 / 3, 1) - h0), support, aim, depthM, bound, outrun, ...(landM ? { landM } : {}) };
+  f.contact = { T, h0, vy0: f.stepY.v, liftM: Math.max(0, M.liftM * clamp(L / M.maxStepM, 1 / 3, 1) - h0), support, aim, depthM, bound, outrun, ...(landM ? { landM } : {}), ...(inp.kick ? { fromW: v3(f.target.x, 0, f.target.z) } : {}) };
   f.elapsedS = 0;
   f.durS = T;
   f.dest = aim;
@@ -405,7 +413,7 @@ export function advanceContactStep(plan: FootPlan, s: ArmSide, inp: FootPlanInpu
   const dt = inp.dt;
   const sole = inp.groundY + inp.soleM;
   const left = Math.max(c.T - f.elapsedS, dt);
-  const a = aimOf(plan, s, inp, left, c.landM);
+  const a = aimOf(plan, s, inp, left, c.landM, inp.kick ? c.fromW : undefined);
   c.support = a.support;
   c.aim = a.aim;
   c.depthM = a.depthM;

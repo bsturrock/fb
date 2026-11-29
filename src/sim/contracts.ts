@@ -287,6 +287,11 @@ export interface PlayerIntent {
     ride?: { side: ArmSide; forceWorld: Vec3 };
     /** Plan 16 (p59, controllers/block.ts `BlockSpace.set`): the blocker in his kick slide: his feet the block's contact stepping; absent, not. */
     set?: true;
+    /**
+     * Plan 16 (p60, controllers/block.ts `SpaceSet.kick`): with `set`, the kick slide's own steps: each lands within `stepM`
+     * of where it lifted and takes at least `stepS` (contact-steps.ts, `FootPlanInput.kick`); absent, the model's own.
+     */
+    kick?: { stepM: number; stepS: number };
   };
   /** Controller-reported diagnostics (phase names, aim points). Never read by mechanics. */
   debug?: Record<string, unknown>;

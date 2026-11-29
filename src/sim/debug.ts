@@ -61,6 +61,11 @@ export interface FootDebug {
    * went down late).
    */
   stepsRideAnyFoot?: boolean;
+  /**
+   * Fault (negative control of plan 16 p60's kick slide, `FootPlanInput.kick`): the model's own steps in a kick slide (no
+   * step length, its own quickest step), the set's speed still held to the kick's.
+   */
+  stepsKickBlind?: boolean;
 }
 
 /** Pose switches; off by default, each changes behaviour when on. */

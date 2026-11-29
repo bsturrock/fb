@@ -594,6 +594,12 @@ export interface FootPlanInput {
    * `toeOutRad` (`FlatStance.toeOutDeg`; `toeOutOf`). Absent: the model as it is.
    */
   flat?: { maxShinRad: number; aimShinRad: number; coverM: number; captureK: number; aheadCoverM?: number; landAheadM?: number; toeOutRad?: number };
+  /**
+   * Plan 16 (p60, the kick slide, `PlayerIntent.block.kick`): under the stepping model, each step lands within `stepM` of
+   * where its foot lifted (its want brought in to that, the aim found from there) and takes at least `minS`. Absent: the
+   * model's own.
+   */
+  kick?: { stepM: number; minS: number };
   /** Plan 13e: the other players' cores (world, horizontal: y 0), what can hold a leg off its home. */
   others?: Vec3[];
   /** Plan 15 (`FootworkProfile.steps`): this player's free ground, the other players' footprints and parts (free-ground.ts). */

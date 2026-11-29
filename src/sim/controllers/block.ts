@@ -195,7 +195,30 @@ export interface SpaceSet {
   widthAddM: number;
   secondS: number;
   aim: HandAim;
+  /**
+   * (p60) the kick slide's own steps (film: outside foot first, 3-4 steps of 0.3-0.5 m, one every 0.2-0.45 s, feet never
+   * crossed): each lands within `stepM` of where it lifted and takes at least `stepS` (`PlayerIntent.block.kick`), and his
+   * speed in the set, back and across together, is at most what such steps carry (`kickMps`: each foot steps once in two
+   * steps). Absent, the block's contact stepping as it is, at the set's speed and the slide's.
+   */
+  kick?: SetKick;
 }
+
+/** Plan 16 (p60, `SpaceSet.kick`): the kick slide's steps: at most `stepM` each, none quicker than `stepS`. */
+export interface SetKick {
+  stepM: number;
+  stepS: number;
+}
+
+/** Plan 16 (p60, `SetKick`): the most a kick slide's steps carry him (m/s): a step of `stepM` by each foot in turn, every `stepS`. */
+export const kickMps = (K: SetKick): number => K.stepM / (2 * K.stepS);
+
+/**
+ * Plan 16 (p60): the first kick slide's steps (passpro film, the tackle against a stand-up edge: 0.3-0.5 m, 0.2-0.25 s
+ * apart): at most 0.5 m each, none quicker than 0.2 s, so at most 1.25 m/s. The film's 1.5-2 m of depth in 0.8 s does not
+ * fit those steps (it needs 0.75 m steps or a step every 0.13 s); the steps' look is kept and the depth gives.
+ */
+export const KICK_V1: SetKick = { stepM: 0.5, stepS: 0.2 };
 
 /**
  * Plan 16 (p57, `BlockSpace.beaten`): the blocker beaten (the rusher past him) turns and chases him, his near hand riding
@@ -3528,7 +3551,9 @@ export class BlockController implements Controller {
     const SET = role === 'blocker' && phase === 'approach' ? SP!.set : undefined;
     const CH = role === 'rusher' && phase === 'approach' ? SP!.charge : undefined;
     const charge = CH ? chargeAt(CH, me.position, him.position, R.point!, rushSide(), dir, dist) : null;
-    const vel0 = SET ? add(scale(norm(horiz(sub(R.point!, me.position)), scale(dir, -1)), setBackMps(SET, me.position, R.point!)), across) : charge ? charge.v : add(scale(dir, along), across);
+    const setV = SET ? add(scale(norm(horiz(sub(R.point!, me.position)), scale(dir, -1)), setBackMps(SET, me.position, R.point!)), across) : null;
+    // (p60, `set.kick`: held to what the kick slide's steps carry)
+    const vel0 = setV ? (SET!.kick ? clampLen(setV, kickMps(SET!.kick)) : setV) : charge ? charge.v : add(scale(dir, along), across);
     // (p59, `ballOut`: easing off, slowing to a stop)
     const vel = BO ? scale(vel0, 1 - outW) : vel0;
     // the hands: up while closing, punched on from the punch gap (or engaged), pulled back to re-arm when one came off
@@ -3702,7 +3727,7 @@ export class BlockController implements Controller {
       locomotion: { desiredVelocityWorld: (runV && BO ? scale(runV, 1 - outW) : runV) ?? vel, desiredFacingWorld: facing, effort: runV || charge ? 1 : effort, yawEffort: 1, stance },
       arms,
       posture: { leanDirWorld: leanV ? norm(leanV, fd) : fd, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
-      block: { request: BO ? { ...R, effort } : { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } } : PR ? { hinge: { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } } : {}), ...(SET ? { set: true as const } : {}) },
+      block: { request: BO ? { ...R, effort } : { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } } : PR ? { hinge: { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } } : {}), ...(SET ? { set: true as const, ...(SET.kick ? { kick: { stepM: SET.kick.stepM, stepS: SET.kick.stepS } } : {}) } : {}) },
       debug: { phase: `block:${phase}`, gap, along, hands, ...(K ? { punch: pu?.phase ?? null, reachM } : {}), ...(fire ? { fire: true } : {}), ...(P.lanes ? { lane: lane ?? null } : {}), ...(U ? { under: uw } : {}) },
     };
   }

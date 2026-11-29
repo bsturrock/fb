@@ -674,6 +674,8 @@ export function footInputOf(host: PoseHost, pl: PlayerRuntime, inp: ProxyPoseInp
       return v3(c.x, 0, c.z);
     }),
     ...(host.def.jointRange ? { heelLift: true } : {}),
+    // (p60, `PlayerIntent.block.kick`: the kick slide's own steps; FootDebug.stepsKickBlind, a fault: the model's own)
+    ...(pl.intent.block?.set && pl.intent.block.kick && !host.opts.debug?.foot?.stepsKickBlind ? { kick: { stepM: pl.intent.block.kick.stepM, minS: pl.intent.block.kick.stepS } } : {}),
     ...(flat ? { flat: { maxShinRad: flat.maxShinRad, aimShinRad: flat.rangeRad, coverM: pl.sus!.flat!.coverM, captureK: pl.sus!.flat!.captureK, ...(pl.sus!.flat!.ball ? { aheadCoverM: pl.sus!.flat!.ball.aheadCoverM, landAheadM: flat.landAheadM } : {}), ...(pl.sus!.flat!.toeOutDeg ? { toeOutRad: (pl.sus!.flat!.toeOutDeg * Math.PI) / 180 } : {}) } } : {}),
     ...(parts ? { ground: groundFor(parts, pl.id, gy + soleM + R.lengths.shin), legs: R, ...(host.def.jointRange ? { range: { profile: jointRangeOf(host, pl)!, sideX: { left: sideSignX(pl.body, 'left'), right: sideSignX(pl.body, 'right') } } } : {}) } : {}),
     ...(host.opts.debug?.foot ? { debug: host.opts.debug.foot } : {}),
