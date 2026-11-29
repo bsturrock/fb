@@ -241,8 +241,32 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    Order from here: (1) done, p57: the rip scenes at the film's pace; (2) done in part, p57: the beaten blocker
    turns, rides for 0.3 s and trails (left: his fold at the waist, a longer ride, a rusher who passes under the
    arm, not beside it; the slide's cadence is the shared stepping model's); (3) the swim as filmed; (4) the bull
-   as the losing mismatch. Still missing from film: any rep the blocker wins (asked of the user 2026-11-28,
-   with feet-visible drill film, the full line from a fixed high camera, run blocking, and sacks to the ground).
+   as the losing mismatch.
+
+   **What a blocker's win looks like** (second study, 2026-11-28: a sample of about 60 of 657 further clips;
+   tackle and guard wins, the whole line from fixed high cameras, sacks; `passpro/SYNTHESIS.md`, see the handoff).
+   - The set depends on when contact comes: a hand-down rusher 1.7-3 m away arrives in 0.35-0.75 s and is met
+     with 0-2 steps or none; only a stand-up rusher about 3 m wide (contact 1.1-1.3 s) gets the 3-4 step kick
+     slide (0.3-0.5 m a step, 1.5-2 m of depth in 0.8 s). A guard never slides: 0-1 step, contact 0.1-0.5 s.
+   - Hands are a staggered jab, the near hand first and the other 0.05-0.3 s after, on the chest or near
+     shoulder, arms 70-90 % out, never locked, re-placed at most once.
+   - He gives 0.3-0.6 m in the first 0.3-0.7 s, then sits and widens and gives under 0.3 m in the next 2.5 s. No
+     hop back. (Open: whole-line clips have interiors bulled back 2-4 yd; not seen on the two watched blockers.)
+   - The lock lasts 1.2-3.4 s and is ended by the BALL, not by a rusher stopped for good: out in 1.1-1.5 s
+     (quick), 1.8-2.6 s (normal), 3.1-3.4 s (deep). Late in a long rep he turns his hips 25-60 deg and rides the
+     rusher wide. He almost never puts him on the ground.
+   - The line: a shallow, lopsided cup (tackles 2-4 yd back at 2 s, about 1 yd deeper than the guards; one end
+     often sinks 3-5 yd while the interior holds within 1-2 yd); doubles come after a stalemate at 1.4-1.8 s;
+     backs chip at 0.5-1.0 s; pockets fail to twists and extra rushers, not to edge speed. A shotgun quarterback
+     stands 4.3-5.8 yd deep and barely drops.
+   - The sack: from behind or the side, no gather, a lunge; first hand to the ball arm, then a wrap. A wrap at
+     the hips or legs has him down in 0.3-0.8 s, one around the upper body leaves him up 1.6-2.4 s; he folds,
+     never stiff; a second man arrives 0.2-1.5 s later; the beaten blocker stands by.
+   What this adds to the order, after (3) and (4) or before them if the user prefers: (5) a scene the blocker
+   wins as filmed (staggered punch, give half a metre and sit, lock, ride wide) ended by a throw clock per scene
+   (no quarterback is needed for the clock itself); BL-F16 is the nearest now and ends with nothing deciding it.
+   Still missing from film: a clean bull rush anchored by a tackle (unread `1v1s` 014 and 101 are candidates),
+   foot detail (high cameras do not show it), run blocking (two folders, unread).
 
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out

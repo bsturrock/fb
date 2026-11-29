@@ -139,6 +139,11 @@ The bullets below are as of p53 (2026-11-24) except where p54 or p55 is named.
   main checkout `.scratch/research/film/passrush/` (never commit film or frames): read `SYNTHESIS.md` there
   (timeline, each move, the slide, the beaten blocker, the whole line, sacks, the gaps against the sim, a table
   of best clips per topic); nine `notes-*.md` behind it; the essentials are in the plan's item 7.
+  Six more folders came the same day (657 clips in all, `~/Downloads/clips-index.csv` one row per clip: camera,
+  outcome, to-ground, snap time, real-speed ranges, crops of the watched tackle). A sample of about 60 is read
+  (blocker wins at tackle and guard, the whole line, sacks): `.scratch/research/film/passpro/SYNTHESIS.md`
+  (same layout, with a gap table and the unread clips that would fill each hole), six `notes-*.md` behind it,
+  `BRIEF.md` the reader's template for a further batch. Unread: most of every folder, both run-blocking folders.
 
 The numbered entries below are the history of each step, oldest first; the latest (p46-p53) are at the end of 6.
 
