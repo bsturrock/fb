@@ -88,7 +88,7 @@ describe('contact motion M2: the carrier sees a hit coming and braces', () => {
     expect(CARRIER_BRACE_V1).toMatchObject({ id: 'carrier-brace-v1', acquireS: 0.45, holdS: 0.65, fovHalfDeg: 70 });
     let on = 0;
     for (const d of allFixtures()) {
-      const carrier = /^(L3|L4|HC)-/.test(d.id) && !!d.locomotion && d.players.some((p) => p.role === 'runner');
+      const carrier = /^(L3|L4|HC|PL)-/.test(d.id) && !!d.locomotion && d.players.some((p) => p.role === 'runner');
       if (carrier) on++;
       // (since the M2 follow-up's lean flip: V2)
       expect(d.brace, d.id).toBe(carrier ? CARRIER_BRACE_V2 : undefined);

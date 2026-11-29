@@ -29,7 +29,7 @@ describe('ladder 11b: the supported thigh rotation', () => {
     expect({ ...JOINT_RANGE_V3, id: JOINT_RANGE_V2.id, hipTwist: undefined }).toEqual({ ...JOINT_RANGE_V2, hipTwist: undefined });
     expect(HT).toEqual({ envelope: ENVELOPE_L4.hip, marginDeg: 5, maxRateRadPs: 12 });
     expect(E.twistDeg).toEqual([-50, 50]);
-    for (const d of allFixtures()) expect(d.jointRange?.hipTwist, d.id).toBe(/^(L3|L4|HC|BL)-/.test(d.id) ? HT : undefined);
+    for (const d of allFixtures()) expect(d.jointRange?.hipTwist, d.id).toBe(/^(L3|L4|HC|BL|PL)-/.test(d.id) ? HT : undefined);
     // armTwistRad on a leg chain (thigh frame as the pose builds it) is tests/visible.ts's hip rotation, in turned cores
     let seed = 11;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;

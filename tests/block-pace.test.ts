@@ -210,7 +210,8 @@ describe('plan 16 (p57), the rip at the film pace', () => {
     for (const d of allFixtures()) {
       const ps = d.players.map((p) => (p.controller as { profile?: { handFight?: BlockHandFight; space?: BlockSpace } }).profile);
       const uses = ps.some((p) => !!p?.handFight?.rip?.chop || !!p?.handFight?.rip?.free || !!p?.space?.free || !!p?.space?.run.through);
-      if (uses) expect(d.id).toMatch(/^BL-/);
+      // (plan 17: and the PL plays, whose reps are the BL scenes')
+      if (uses) expect(d.id).toMatch(/^(BL|PL)-/);
     }
     // (twin: the constructed scene uses it)
     const t = scene();

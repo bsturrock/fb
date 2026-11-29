@@ -330,7 +330,7 @@ describe('polish 2.1, the fall link (WRAP_V9)', () => {
     expect(labRun(v9, new URLSearchParams('wrap=v9'))).toEqual({ def: v9, opts: {}, label: 'wrap v9 (registered)' });
     const all = allFixtures();
     expect(all.filter((d) => d.wrap && d.wrap.id !== WRAP_V13.id).map((d) => d.id)).toEqual([]);
-    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC)-/.test(d.id)).map((d) => d.id)).toEqual([]);
+    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC|PL)-/.test(d.id)).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.fallLink).length).toBeGreaterThan(0);
   });
 });

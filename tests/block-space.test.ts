@@ -228,7 +228,8 @@ describe('plan 16 (p55), space: a point to rush for and to protect', () => {
         const c = p.controller as { kind?: string; request?: { point?: unknown }; profile?: { space?: unknown } } | undefined;
         const has = c?.request?.point !== undefined;
         expect(c?.profile?.space !== undefined, `${d.id} ${p.id}: space with the point`).toBe(has);
-        expect(has, `${d.id} ${p.id}: a point only in a BL scene that asks for one`).toBe(d.milestone === 'BL' && !!scene?.point);
+        // (plan 17: and every block man of a PL play, his point the quarterback's spot)
+        expect(has, `${d.id} ${p.id}: a point only in a BL scene that asks for one, or a PL play's block man`).toBe((d.milestone === 'BL' && !!scene?.point) || (d.milestone === 'PL' && c?.kind === 'block'));
       }
     }
     const plain = await run(edge(null), 3.3, 3.5, undefined, true);

@@ -157,7 +157,7 @@ describe('polish 1.4, the bound-legs fall (WRAP_V8, WRAP_V6_PRE_V10)', () => {
     expect(WRAP_V6.ride).toBe(WRAP_V7.ride);
     const all = allFixtures();
     expect(all.filter((d) => d.wrap && d.wrap.id !== WRAP_V13.id).map((d) => d.id)).toEqual([]);
-    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC)-/.test(d.id)).map((d) => d.id)).toEqual([]);
+    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC|PL)-/.test(d.id)).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.id === WRAP_V13.id).length).toBeGreaterThan(0);
   });
 });

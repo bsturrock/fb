@@ -585,7 +585,7 @@ describe('lab URL parameters: order, legs, hips, pgs, knees, retry, selfleg, arm
     expect(labRun(v9, new URLSearchParams('wrap=v10'))).toEqual({ def: v10, opts: {}, label: 'wrap v10' });
     const all = allFixtures();
     expect(all.filter((d) => d.wrap && d.wrap.id !== WRAP_V13.id).map((d) => d.id)).toEqual([]);
-    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC)-/.test(d.id)).map((d) => d.id)).toEqual([]);
+    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC|PL)-/.test(d.id)).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.drive?.behind).length).toBeGreaterThan(0);
     const g = FIX('L3-F3-collision');
     expect(labRun(g, new URLSearchParams('wrap=v9'))).toEqual({ def: g, opts: {}, label: 'wrap n/a (no wrapping defender)' });
@@ -606,7 +606,7 @@ describe('lab URL parameters: order, legs, hips, pgs, knees, retry, selfleg, arm
     const all = allFixtures();
     expect(all.filter((d) => d.wrap && d.wrap.id !== WRAP_V13.id).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.id === WRAP_V10.id || d.wrap?.id === WRAP_V6.id).map((d) => d.id)).toEqual([]);
-    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC)-/.test(d.id)).map((d) => d.id)).toEqual([]);
+    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC|PL)-/.test(d.id)).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.bind?.behind).length).toBeGreaterThan(0);
     const g = FIX('L3-F3-collision');
     expect(labRun(g, new URLSearchParams('wrap=v10'))).toEqual({ def: g, opts: {}, label: 'wrap n/a (no wrapping defender)' });
@@ -629,7 +629,7 @@ describe('lab URL parameters: order, legs, hips, pgs, knees, retry, selfleg, arm
     expect(all.filter((d) => d.wrap?.id === WRAP_V10.id).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.id === WRAP_V11.id).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.id === WRAP_V6.id).map((d) => d.id)).toEqual([]);
-    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC)-/.test(d.id)).map((d) => d.id)).toEqual([]);
+    expect(all.filter((d) => d.wrap && !/^(L3|L4|HC|PL)-/.test(d.id)).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.id === WRAP_V12.id).map((d) => d.id)).toEqual([]);
     expect(all.filter((d) => d.wrap?.id === WRAP_V13.id).length).toBeGreaterThan(0);
     const g = FIX('L3-F3-collision');

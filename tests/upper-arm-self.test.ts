@@ -24,7 +24,8 @@ describe('ladder 13c: the upper arm in the arms\' self-clearance', () => {
     expect(withUpperArmClearance(on)).toBe(on);
     expect(withoutUpperArmClearance(on)).toEqual(SELF_CLEARANCE_V1);
     // (plan 16 p44: the BL scenes take it, `BlockSceneOpts.upperArm`; no other fixture does)
-    for (const d of allFixtures()) expect(d.selfClearance?.upperArm, d.id).toBe(d.milestone === 'BL' ? true : undefined);
+    // (plan 17: and the PL plays built on a block scene: every scene with a block man)
+    for (const d of allFixtures()) expect(d.selfClearance?.upperArm, d.id).toBe(d.players.some((p) => p.controller.kind === 'block') ? true : undefined);
     const sh = v3(0.2, 1.4, 0);
     const el = v3(0.25, 1.1, 0.05);
     const wr = v3(0.3, 0.9, 0.2);

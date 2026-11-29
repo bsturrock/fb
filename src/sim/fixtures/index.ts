@@ -11,6 +11,7 @@ import { transitionFixtures } from './transitions';
 import { fallFixtures } from './falls';
 import { handoffContactFixtures } from './handoff-contact';
 import { blockingFixtures } from './blocking';
+import { playFixtures } from './play';
 import { FALL_L4, FALL_L4_V2, FALL_REACT_V3, hipStopsFor, JOINT_RANGE_V2, JOINT_RANGE_V3, LEG_GUARD_V3, withAdditionalPgsIterations, withBornOverlap, withBornSeparation, withClipArmSwing, withConversionRetry, withHipStops, withKneeStop, withMetArmStay, withSelfLegs, withBalancedClear, withShoulderTwistLimit, SHOULDER_TWIST_ANAT_V2 } from '../profiles';
 import { withHoldStill } from '../footwork';
 import { withSteps } from '../contact-steps';
@@ -57,12 +58,16 @@ import { WRAP_V13 } from '../controllers/wrap';
  * body, the idle cycle and the walk and run clips come with the package. The brace, the rules and the wrap do not apply
  * (no runner, no rules, no tackler).
  *
+ * PL (plan 17, the first play; fixtures/play.ts) takes every layer L3 and BL take (FALLS and OPT_IN): its plays are built
+ * from BL's reps and L3's pairs, so each man keeps what he had there; the brace, the rules and the wrap where a play has
+ * a runner, a referee or a tackler.
+ *
  * The lab's switches (src/lab/lab-params.ts) give the views before each layer; tests/runs.ts `BEFORE_FLIPS` gives the
  * definitions as before each flip, for state captures taken under them.
  */
 export const HIT_FIXTURES: readonly string[] = ['L3-F4-twoArm', 'L4-F10-wrap-on', 'L3-F1-low', 'HC-F3-lowRunner', 'HC-F3-phase0'];
-const OPT_IN = /^(L3|L4|HC|BL)-/;
-const FALLS = /^(L3|HC|BL)-/;
+const OPT_IN = /^(L3|L4|HC|BL|PL)-/;
+const FALLS = /^(L3|HC|BL|PL)-/;
 
 /** A file's definition as registered (the layers above; p60: exported for tests that rebuild a scene as it was registered). */
 export function registered(d: FixtureDef): FixtureDef {
@@ -120,6 +125,7 @@ export function allFixtures(): FixtureDef[] {
     ...transitionFixtures(),
     ...fallFixtures(),
     ...blockingFixtures(),
+    ...playFixtures(),
   ].map(registered));
   return registry.slice();
 }

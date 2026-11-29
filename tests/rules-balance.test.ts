@@ -60,7 +60,7 @@ describe('contact motion M2 follow-up: influence clears out of a regained balanc
     expect(withoutBalancedClear(REV2)).toBe(REV2);
     let n = 0;
     for (const d of allFixtures()) {
-      const reg = /^(L3|L4|HC)-/.test(d.id) && d.rules?.kind === 'footballTackleSubset';
+      const reg = /^(L3|L4|HC|PL)-/.test(d.id) && d.rules?.kind === 'footballTackleSubset';
       if (reg) n++;
       expect(d.rules?.balancedClear, d.id).toBe(reg ? true : undefined);
     }

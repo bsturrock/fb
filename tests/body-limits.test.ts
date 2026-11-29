@@ -345,8 +345,9 @@ describe('arm self-clearance: profile and geometry', () => {
           // (with the met-arm flip's parts since ladder 18e; before it, the profile itself; plan 16 p44: the BL scenes' with
           // the upper arm, `BlockSceneOpts.upperArm`)
           for (const d of allFixtures()) {
-            const on = /^(L3|L4|HC|BL)$/.test(d.milestone);
-            const own = d.milestone === 'BL' ? withUpperArmClearance(SELF_CLEARANCE_V1) : SELF_CLEARANCE_V1;
+            const on = /^(L3|L4|HC|BL|PL)$/.test(d.milestone);
+            // (plan 17: a block scene's, BL's or a PL play's built on one)
+            const own = d.players.some((p) => p.controller.kind === 'block') ? withUpperArmClearance(SELF_CLEARANCE_V1) : SELF_CLEARANCE_V1;
             expect(d.selfClearance, d.id).toEqual(on ? withMetArmStay(withClipArmSwing(own)) : undefined);
             if (on) expect(preMetArmStay(d).selfClearance, d.id).toEqual(own);
           }
@@ -1049,7 +1050,7 @@ describe('contact motion M1: upper-arm twist', () => {
 
   it('the profile: on for exactly the L3, L4, HC and BL fixtures, plan 12 ranges kept, the twist measure the envelope\'s on both sides', () => {
     // since the 11b thigh-rotation flip the registered profile is JOINT_RANGE_V3: V2 with `hipTwist`, its arm the same
-    for (const d of allFixtures()) expect(d.jointRange, d.id).toBe(/^(L3|L4|HC|BL)$/.test(d.milestone) ? JOINT_RANGE_V3 : undefined);
+    for (const d of allFixtures()) expect(d.jointRange, d.id).toBe(/^(L3|L4|HC|BL|PL)$/.test(d.milestone) ? JOINT_RANGE_V3 : undefined);
     expect({ ...JOINT_RANGE_V3, id: J2.id, hipTwist: undefined }).toEqual({ ...J2, hipTwist: undefined });
     expect({ ...J2, id: JOINT_RANGE_V1.id, shoulderTwist: undefined }).toEqual({ ...JOINT_RANGE_V1, shoulderTwist: undefined });
     expect(E.twistDeg).toEqual([-100, 100]);
