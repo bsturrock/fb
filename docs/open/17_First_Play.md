@@ -1,4 +1,4 @@
-# Plan 17: the first play (draft for the user's ruling; nothing built)
+# Plan 17: the first play (ruled 2026-11-29, see the end; step 0 next)
 
 ## Why
 
@@ -75,8 +75,10 @@ Then, each its own plan: a run play (handoff, run blocks); downs and a drive; a 
 - **A sack is a tackle on a standing man who is not a runner.** The tackle code may assume a moving carrier.
 - **Size.** Guess: 8-12 rounds to step 7. Re-estimated after steps 0 and 1.
 
-## For the user to rule on
+## Rulings (user, 2026-11-29)
 
-1. Go with this direction (freeze plan 16 polish, build the play)?
-2. Small-sided 11 men first, or the smallest possible 3 against 2 first?
-3. Lighter checks for the new play family, as above?
+1. Go: plan 16 polish is frozen, the play is built. Individual parts are polished later, from what looks worst
+   in the play.
+2. **3 against 2 first** (blocker, quarterback, receiver; rusher, defender): the whole chain snap to whistle
+   with five men, steps 2-7 in that scene. Step 1 (11 men) moves after step 7, as the widening.
+3. Lighter checks for the new play family, as under "Process".
