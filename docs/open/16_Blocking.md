@@ -277,6 +277,27 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    hands re-fitted inside after a stopped move (2). p59 = BL-F14 rebuilt as the blocker's win as filmed (item
    (5) above: staggered punch, give and sit, lock, ride wide, a throw clock ending it), which answers (3).
    Then the rip under the arm and the chaser's fold, the swim, the bull.
+   **p58 built (1) and (2)** and a club that wins alone (`BL-F17-clubWin`; the user: a club can win a rep
+   outright, more often it is a setup): the handoff's Now section.
+
+   **Third film batch (2026-11-29, 50 clips; `batch3/SYNTHESIS.md`).** The user: where film and his words
+   differ, the film wins; and compare the lab with the film after each round (a ranked gap list sets the next
+   step).
+   - The blocker's first punch is one-armed: the outside hand at 0.6-1.5 s, 80-90 % out, on the near shoulder
+     or chest; the second hand 0.1-0.2 s later in some reps, 0.4-1.2 s in others. After a stopped move the
+     same hand comes back in 0.1-0.3 s, one hand at a time, never a two-hand reset.
+   - Model for the blocker's win (`1v1s` 014): a stand-up rusher on a speed arc leaning 40 deg, held on
+     straight arms for 2.7 s, the tackle giving under 0.5 m, no sit or hop, the ball out at 4.6 s.
+   - *The bull* (user: "basically push them back into the qb; they will never really beat their man in the
+     traditional sense", then "they might shed also"; the film decides). Its win is the blocker walked back
+     into the quarterback's spot, the rusher still on his chest; sometimes a late shed. So a rep needs a second
+     result: the blocker driven back to the point. Build from how `pass rush references` 14, 16, 20, 23, 31,
+     42 and 03 each end; re-read those endings first. Not on film yet: a bull a tackle anchors.
+   - Sacks: low wrap on a still quarterback down in 0.6-0.7 s, on a moving one 1.0-1.3 s, an upper-body hug
+     1.5-1.6 s; an arm to the ball arm first, the wrap 0.2-0.5 s later; a second man 0.3-0.8 s after.
+   - Run blocking, both folders: figures too small for hands, pad level or feet. Timing only: inside contact
+     0.1-0.5 s, edge 0.55-1.4 s; defenders moved 0.5-1 m in 2 s; edge blocks are upright two-hand stalemates
+     with the defender turned, not driven; a double has a man down in about 1 s. Needs tighter film.
 
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out

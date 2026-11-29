@@ -2,7 +2,45 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-28, after p57)
+## Now (2026-11-29, after p58)
+
+- **p58 (`0db077b`, `4a6f469`, `01e3334`, `f42f0ea`, `d4c27af`, `1904a33`): the club as a wide swing that
+  knocks the blocker aside, a club that wins alone, and the blocker's hands back on after a stopped move.**
+  From the user's lab review of p54-p57 (plan item 7); not yet seen by him. Seventeen `BL` scenes.
+  - *The club* (`HandClub`, `HANDS_V10`; tests `tests/block-club.test.ts`), on `-F15`: the rusher winds his arm
+    0.40 m out from his shoulder and 0.14 m above it (p57's chop: 0.21 m out, below it) from 3.90 s and lands
+    it at 4.15 s; the blocker is knocked about 0.19 m sideways and his shoulders turned about 15 deg. Then the
+    rip as before, a little earlier: lift 4.32 s, past 4.48 (was 4.65), at the point 5.52 at 5.9 m/s (was
+    5.79), 0.04 m wide of it (was 0.57: the ride now touches for only 0.13 s).
+  - *`BL-F17-clubWin`* (`RipRequest.clubRun`, `MID_SLIDE_RIDE`; tests `tests/block-club-run.test.ts`): the
+    club alone. Club at 4.15 s (blocker knocked 0.23 m, turned 13 deg), the rusher runs past at 4.87 with no
+    second move and is at the point at 5.83 s, 0.20 m wide.
+  - *The regain* (`HandRegain`, `HANDS_V11`; tests `tests/block-regain.test.ts`), on `-F16`: the blocker's
+    palms used to stay on the outside of the rusher's upper arms all rep, because his lane is called outside at
+    contact and never changes, and his knocked hand then reached for a ready point the rusher's body blocks.
+    Now, once the rip is given up (4.62 s), his knocked left hand is on the rusher's chest inside his arms at
+    4.90 (0.28 s; film 0.1-0.3), washing the rusher's arm out, and his right is on and pushing at 5.35 (0.45 s
+    after the left; film 0.1-0.9). One hand at a time, as filmed. `-F16` stays on p57's chop, not the club:
+    under the club its stop does not hold (the rusher is past at 4.84 s).
+  - Nobody falls in `-F15`, `-F16`, `-F17`, either order; `holding` 0.
+  - Tracked defects (pinned by capture in `tests/block-defects.test.ts`): `WIND_UP_ELBOW_WHIP`: the club's
+    wind-up whips the rusher's elbow (shoulder at 74 rad/s in `-F17`, over the 60 snap meter; 51 in `-F15`);
+    the fix, sweeping the wind-up round the shoulder, is parked (`.scratch/p58/parked/club-wind-sweep/`, its
+    profile name collides with `HANDS_V11`) because the moved trajectories reach two existing falls (the
+    rusher at 5.50 s in `-F15`, the blocker in the beaten turn of the club-and-run): fix those first.
+    `RIP_END_REST_ELBOW_FLIP`: in `-F15` the rusher's left elbow flips at 83 rad/s as the rip ends, an
+    existing mechanism reached by the moved trajectory.
+  - Other defects, worst first: the regained left hand rests on the chest without pushing for 1.25 s and the
+    blocker's arms are about 0.6 out (film 0.8-0.9): he stands over a low rusher, so his arm's line meets the
+    chest too obliquely for the push rule (let him sink or make space, or judge the push against his stance);
+    `-F17`'s rusher swings up to 1.06 m wide in his free run; arms overlap up to 8 cm in the hand fight; the
+    regain follows only a stopped rip and exists only on offense.
+  - 761 tests; baseline `.scratch/p58/2b-r`. Lab: `?fixture=BL-F15-rip&cam=side&speed=0.25&t=3.9`,
+    `cam=front&t=4.1`; `?fixture=BL-F17-clubWin&cam=front&speed=0.25&t=3.9`, `cam=side&t=4.0`;
+    `?fixture=BL-F16-ripStopped&cam=front&speed=0.25&t=4.55`, `cam=side&t=4.55`.
+  - *Film, third batch* (50 clips, 2026-11-29): `.scratch/research/film/batch3/SYNTHESIS.md` and five notes;
+    essentials in the plan. The standing loop from here (user): after each round, lab stills beside film
+    frames of the same move, a ranked gap list in `.scratch/research/film/compare/`, which sets the next brief.
 
 - **p57 (`ba99b58`, `017f92c`, `a70246a`, `e927563`): the rip at the film's pace, and the beaten blocker
   rides.** Built from the film (plan item 7, "What the film changes"); not yet seen by the user.
