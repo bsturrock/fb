@@ -2,7 +2,42 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-29, after p59)
+## Now (2026-11-29, after p60)
+
+- **p60 (`b105ab0`..`d26f96c`, eight commits): the kick slide's steps, the rip and club scenes from a wide
+  charge, and the dip before the rip arm.** From the gap list (3, 4) and p59's worst. Not yet seen by the user.
+  The numbers for `-F15`/`-F17` in the p58 and p57 entries below are superseded by these.
+  - *`-F14`, the kick slide* (`SpaceSet.kick`, `KICK_V1`; `EDGE_KICK`, `CHARGE_V2`; tests
+    `tests/block-kick.test.ts`): three steps before contact of 0.32/0.51/0.46 m, 0.2 s apart, outside foot
+    first, never crossed, base 0.80-0.96 m (was a lunge: 1.35 and 1.21 m steps on a 1.40 m base; film
+    0.3-0.5 m, base 0.7-1.0). What gave: his depth, 0.55 m (was 1.6; film 1.5-2). Contact 0.73 s after the
+    snap; the rusher pitched 41-47 deg onto his arms.
+  - *`-F15` and `-F17` from wide* (`CHARGE_MOVE_V1`; `LATE_KICK_RIDE`, `MID_KICK_RIDE`, `RIDE_V2`,
+    `HANDS_V12`; tests `tests/block-charge-move.test.ts`): the rusher starts 2.2 m outside (was 0.35 m) and
+    charges on a line 45 deg off the blocker's (was 20) at 2.8 m/s mean, 4.0 peak (was 2.2 peak; film 3 and
+    4.5-6); contact 0.71-0.73 s after the snap (film 0.7-1.1). `-F17`: club at 4.40 s, past 0.41 s later at
+    4.3 m/s (was 0.72 s at 2.7; film 0.25-0.3), at the point 5.69 s. `-F15`: club 4.43 s, past 0.32 s later,
+    5.5 m/s 0.8 s after the club, at the point 5.67 s; the ride touches 0.20 s (`-F17` 0.23; film 0.3-2).
+  - *The dip* (`HandRip.dip`, `DIP_V1`, `HANDS_V13`; tests `tests/block-dip.test.ts`), on `-F15`: his trunk is
+    at 43-44 deg (was 33-35; film 40-50) and his inside shoulder 0.26 m down (was 0.13; film 0.15-0.4) by the
+    time the arm drives, and before it rises; the arm is over the blocker's shoulder 0.18 s later (film
+    0.15-0.3); he passes 0.18 m from the blocker's shoulder (film 0.2-0.4).
+  - *Tests:* the p55-p58 rip, club, pace and ride tests run on the sets as they were, kept in
+    `tests/rip-set-p58.ts` (a `~p58` suffix on a capture resolves against them; `tests/README.md`).
+    `RIP_END_REST_ELBOW_FLIP` is pinned on the new `-F15` (capture `@280`): still there, 90 rad/s at 4.817 s.
+    `WIND_UP_ELBOW_WHIP` is no longer reached by any scene (44 rad/s at most) and stays pinned on its p58
+    capture.
+  - Nobody falls; `holding` 0. Supported snaps across `BL` 6 to 2.
+  - Defects, worst first: the elbow flip as the rip ends (`-F15`, a visible snap; the arm needs a path from
+    the rip's high finish to rest); the beaten blocker's legs cross 13-15 cm for 0.2 s as he chases
+    (`-F15` 5.33-5.57 s, `-F17` 5.45-5.65 s; older); the ride touches only 0.2 s (at a 6 m/s corner run it
+    never touched, so the run is 5 m/s); the charge peaks at 4.0 m/s and `-F14`'s set is shallow; `-F14`'s
+    rusher leans but his legs do not trail (parked, note only: `.scratch/p60/parked/E-aframe/`: his hips stay
+    over his feet; it needs his lean carried by the blocker's palms with his feet held behind);
+    `SpaceCharge.hands` is dead under any strike profile.
+  - 773 tests; baseline `.scratch/p60/d2`. Lab: `?fixture=BL-F15-rip&cam=front&speed=0.25&t=4.1` (dip, arm,
+    pass; also `cam=side`), `t=4.7` (elbow flip, ride), `t=5.3` (chase);
+    `?fixture=BL-F17-clubWin&cam=front&speed=0.25&t=3.9`; `?fixture=BL-F14-edgeRush&cam=side&speed=0.25&t=3.3`.
 
 - **p59 (`12c3988`, `c33e5a9`, `016762b`, `43110c7`): the edge rep the blocker wins, and the ball ending a
   rep.** `BL-F14-edgeRush` (id kept) rebuilt from the film's best blocker win (`1v1s` 014) and from the first

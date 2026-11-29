@@ -316,10 +316,11 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    (8) `-F16` a bear hug with nothing ending it. Right already: the club on a reaching arm, the rip's own
    speed, the beaten blocker's turn, the hands coming back one at a time.
    **p59** rebuilt `-F14` against (1), (2), (5), (6), (7) and added the throw clock for (8) (the handoff).
-   **Order from here:** p60 = the charge, the pace through the move and the dip on `-F15`/`-F17` (3, 4), and
-   the kick slide's steps and the long, low hold in `-F14` (p59's two worst); then the bull, with its second
-   result (the blocker driven to the point); then `-F16`'s anchor (7), the club's wind sweep (parked, p58),
-   the swim. The comparison is rerun after each round.
+   **p60** did (3) and (4) on `-F15`/`-F17` (wide charge, pace through the move, the dip) and gave `-F14`'s
+   kick slide its steps; `-F14`'s long, low hold is parked (the handoff).
+   **Order from here:** p61 = the elbow flip as the rip ends (the one visible snap left), then the bull as a
+   scene with its second result (the blocker driven to the point); then `-F16` from wide with its anchor (7),
+   `-F14`'s trailing legs, a longer ride, the swim. The comparison is rerun after each round.
 
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out
