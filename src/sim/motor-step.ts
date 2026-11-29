@@ -1,10 +1,10 @@
 // Plan 10f (F9): the motor step, moved out of simulation.ts: per substep, from one snapshot, each proxy player's
 // bounded drive and yaw, the rate-limited posture target and (balanced profile) the finite upright support torque, all
 // scaled by the suspension's traction authority. A ragdoll gets no motors.
-import type { Snapshot } from './contracts';
+import type { PlayerId, Snapshot } from './contracts';
 import { computeDrive, computeYaw } from './motors';
 import { availableBalanceTorque, combineSupportTorque, computeBalanceTorque, desiredUpFrom, leanScale, postureGravityHold } from './balance';
-import { add, v3, vc, len, cross, norm, qFromAxisAngle, qRot, upOf, dot, clamp, forwardOf, scale, sub, UP, levelForwardOf, qFromUnitVectors } from './vec';
+import { add, v3, vc, len, cross, norm, qFromAxisAngle, qRot, upOf, dot, clamp, forwardOf, scale, sub, UP, levelForwardOf, qFromUnitVectors, type Vec3 } from './vec';
 import type { Simulation, AppliedRecord } from './simulation';
 import { bracePosture } from './brace';
 import { blockSide, handsLeverage, lanesLeverage, openedBy, ripFree, ripRunning, sidedLeverage } from './controllers/block';
@@ -48,6 +48,19 @@ export const EMPTY_APPLIED = (): AppliedRecord => ({
 export function applyMotors(host: MotorHost, snap: Snapshot): void {
   const B = host.balanceProfile;
   let hits = false;
+  // (p57, the beaten blocker's ride: while his riding palm touches his man, its push on his man and as much back on him;
+  // read before any motor, so it does not depend on the players' order)
+  const rides = new Map<PlayerId, Vec3>();
+  for (const pl of host.players) {
+    const ride = pl.intent.block?.ride;
+    if (!ride || pl.rag || pl.controlMode !== 'supported' || !pl.grounded || !host.arms) continue;
+    const tid = pl.intent.block!.request.target;
+    const him = host.players.find((o) => o.id === tid);
+    if (!him || him.rag || host.arms.obs(pl.id)?.[ride.side]?.touchingTarget !== tid) continue;
+    him.proxy.body.addForce(ride.forceWorld, true);
+    pl.proxy.body.addForce(scale(ride.forceWorld, -1), true);
+    rides.set(tid, add(rides.get(tid) ?? v3(), ride.forceWorld));
+  }
   for (const pl of host.players) {
     if (pl.rag) {
       pl.applied = EMPTY_APPLIED(); // passive ragdoll: no locomotion, yaw, balance or pose-following motors
@@ -84,6 +97,13 @@ export function applyMotors(host: MotorHost, snap: Snapshot): void {
     // (p40, `FlatStance.level`: his yaw read from his level forward, the body's own vanishing near 90 deg of pitch)
     const yawRot = pl.sus?.flat?.level ? qFromUnitVectors(v3(0, 0, 1), levelForwardOf(b.rotation)) : b.rotation;
     const yaw = computeYaw(pl.intent.locomotion, yawRot, b.angularVelocity.y, pl.motor, supported, auth);
+    // (p57, the ride on him: his legs do not fight it, his drive against it dropped while it acts)
+    const ridden = rides.get(pl.id);
+    if (ridden && drive.cap > 0 && !host.opts.debug?.block?.rideFought) {
+      const u = norm(ridden, v3());
+      const against = dot(drive.force, u);
+      if (against < 0) drive.force = sub(drive.force, scale(u, against));
+    }
     if (drive.cap > 0) pl.proxy.body.addForce(drive.force, true);
     let balReq = v3();
     let balCapped = v3();

@@ -280,6 +280,11 @@ export interface PlayerIntent {
     hinge?: HingeLimits;
     /** Plan 16 (p50, a block profile with `handFight`): what each hand is doing as his controller has it now, kept on that state (`BlockState.hands`). */
     hands?: Record<ArmSide, HandIntent>;
+    /**
+     * Plan 16 (p57, controllers/block.ts `BlockSpace.beaten`): the beaten blocker's ride: while his palm `side` touches his
+     * man, `forceWorld` (N, horizontal) on his man and as much back on him; absent, none.
+     */
+    ride?: { side: ArmSide; forceWorld: Vec3 };
   };
   /** Controller-reported diagnostics (phase names, aim points). Never read by mechanics. */
   debug?: Record<string, unknown>;

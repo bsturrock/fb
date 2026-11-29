@@ -114,9 +114,35 @@ export interface BlockSpace {
    * anything holds and `engage.lostS` after
    */
   free?: true;
+  /** (p57) the blocker beaten turns and chases, his near hand riding the rusher (`BeatenRide`); absent, he holds where he is */
+  beaten?: BeatenRide;
   /** (p55) `recoverMps`: once his man has begun a rip (`HandRip`), the blocker's slide at most this for the rest of the rep (he reads the move and plays the edge harder); absent, `maxMps` throughout */
   slide: { gainPerS: number; maxMps: number; recoverMps?: number };
   reachM: number;
+}
+
+/**
+ * Plan 16 (p57, `BlockSpace.beaten`): the blocker beaten (the rusher past him) turns and chases him, his near hand riding
+ * him. He runs with the rusher (the rusher's velocity) and for a point `trailM` behind him along his way and `besideM` out
+ * to the blocker's side of it (`gainPerS` per metre off it), at most `mps`, facing him; his hand nearer the rusher reaches
+ * for the rusher's near side (`hand.upM` over his centre, `hand.inM` from it toward the blocker) while that point is
+ * within `reachM` of his shoulder, for at most `s` from when it first touches. While that palm or forearm touches him
+ * (simulation), it pushes the rusher `n` N, wide of his own way with `backF` of that back against it, and the blocker as
+ * much back; the rusher's drive against it is dropped while it acts (his legs do not fight a shove from behind and the
+ * side, so it moves him): a ride that steers him wide and slows him a little, never a hold (no grip). Once the rusher
+ * reached the point, he brakes at `brakeMps2` to a stop.
+ */
+export interface BeatenRide {
+  mps: number;
+  gainPerS: number;
+  trailM: number;
+  besideM: number;
+  hand: { upM: number; inM: number };
+  reachM: number;
+  s: number;
+  n: number;
+  backF: number;
+  brakeMps2: number;
 }
 
 /**
@@ -135,6 +161,16 @@ export const SPACE_V1: BlockSpace = { id: 'space-v1', halfManM: 0.23, rush: { ed
  * the block over for both the moment he is past (`free`); SPACE_V1's slide and reach.
  */
 export const SPACE_V2: BlockSpace = { ...SPACE_V1, id: 'space-v2', rush: { ...SPACE_V1.rush, edgeM: 0.6 }, run: { ...SPACE_V1.run, mps: 6, through: { brakeMps2: 4, acrossMps: 1.2 } }, free: true };
+
+/**
+ * Plan 16 (p57): the first ride (pass-rush film: the beaten blocker turns and chases 0.5-1.5 m behind, a hand on the
+ * rusher's hip, back or shoulder for 0.3-2 s, then loses touch; slower than the rusher; he does not fall): with him and
+ * for a point 0.6 m behind him and 0.5 m out (3 per metre), at most 4 m/s; his near hand for the rusher's side 0.25 m over
+ * his centre and 0.2 m in from it, within 0.8 m of the shoulder, for at most 0.8 s; on him 200 N, wide with half of it
+ * back; braking at 3 m/s2 once the rusher is at the point. Not folded at the waist: a 10-20 deg hinge while he turns and
+ * runs pitched him over (his core 35-70 deg off upright, down), so he stays in his block's stance.
+ */
+export const RIDE_V1: BeatenRide = { mps: 4, gainPerS: 3, trailM: 0.6, besideM: 0.5, hand: { upM: 0.25, inM: 0.2 }, reachM: 0.8, s: 0.8, n: 200, backF: 0.5, brakeMps2: 3 };
 
 /** Plan 16 (p55): a block profile with space (`BlockSpace`), under an id that names it. */
 export const withSpace = (p: BlockProfile, S: BlockSpace): BlockProfile => ({ ...p, id: `${p.id}+${S.id}`, space: S });
@@ -2539,6 +2575,8 @@ export interface BlockDebug {
   spaceFrontless?: boolean;
   /** Plan 16 (p55) fault, the rip: it lifts his man's arm whatever the pair's facts (square in front too). */
   ripUngated?: boolean;
+  /** Plan 16 (p57) fault, the ride: the ridden man's drive fights it (his drive against it kept). */
+  rideFought?: boolean;
 }
 
 /**
@@ -2672,6 +2710,8 @@ export class BlockController implements Controller {
   private lastFacing: Vec3;
   /** Holding: where he engaged (world), moved on with him as he gains ground (null while not engaged). */
   private anchor: Vec3 | null = null;
+  /** Plan 16 (p57, `BlockSpace.beaten`): when his riding hand first touched the rusher (s) */
+  private rideT: number | null = null;
   /** Per arm: when its punch left the ready point (null: not punching). */
   private punchedAt: Record<ArmSide, number | null> = { left: null, right: null };
   /** Per arm: its palm was on him at the last decision. */
@@ -2968,7 +3008,8 @@ export class BlockController implements Controller {
     const dist = len(d);
     const dir = norm(d, this.lastFacing);
     // (p55: the rusher past him, the blocker beaten holds where he is, facing as he was)
-    if (role === 'blocker' && sp?.pastT !== undefined) return this.spaceStill(me, myBody, effort);
+    // (p57, `space.beaten`: he turns and chases him, his near hand riding him)
+    if (role === 'blocker' && sp?.pastT !== undefined) return SP?.beaten ? this.ride(ctx, SP, sp, me, him) : this.spaceStill(me, myBody, effort);
     const phase: BlockPhase = ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].phase : 'approach';
     // (p55: the rusher past him or free runs to the point and stops there)
     // (p55, `rip`: not while he rips, turning the corner with his hands off the blocker)
@@ -3308,6 +3349,49 @@ export class BlockController implements Controller {
       posture: { leanDirWorld: this.lastFacing, leanRad: rad(P.stance.leanDeg), hinge: { rad: rad(P.stance.hingeDeg), dropM: P.stance.dropM } },
       block: { request: { ...this.spec.request }, profile: P },
       debug: { phase: 'block:beaten' },
+    };
+  }
+
+  /**
+   * Plan 16 (p57, `BlockSpace.beaten`): the blocker beaten turns and chases the rusher, facing him, with him and for a
+   * point `trailM` behind him along his way and `besideM` out (braking once the rusher reached the point); his hand nearer
+   * the rusher reaches for the rusher's near side while it is within `reachM` of that shoulder, for at most `s` from when
+   * it first touched him, asking the ride's push (`BlockIntent.ride`: the simulation gives it while that palm touches
+   * him); his other arm, and both once he no longer rides, the run's own swing. He still asks to block (the rep goes on);
+   * no hand fight.
+   */
+  private ride(ctx: ControllerContext, S: BlockSpace, sp: SpaceState, me: ControllerContext['observed']['bodies'][string], him: ControllerContext['observed']['bodies'][string]): PlayerIntent {
+    const P = this.profile;
+    const W = S.beaten!;
+    const R = this.spec.request;
+    const hv = horiz(him.linearVelocity);
+    const way = len(hv) > 0.5 ? norm(hv) : norm(horiz(sub(R.point!, him.position)), this.lastFacing);
+    const toHim = horiz(sub(him.position, me.position));
+    // his trail point: trailM behind him along his way, besideM out to my side of it
+    const across = sub(scale(toHim, -1), scale(way, dot(scale(toHim, -1), way)));
+    const to = add(sub(toHim, scale(way, W.trailM)), scale(norm(across, v3()), W.besideM));
+    const brake = sp.reachedT !== undefined ? Math.max(0, W.mps - W.brakeMps2 * (ctx.t - sp.reachedT)) : W.mps;
+    const vel = clampLen(add(hv, scale(to, W.gainPerS)), brake);
+    if (len(toHim) > 0.1) this.lastFacing = norm(toHim, this.lastFacing);
+    const obs = ctx.observed.arms[ctx.self];
+    const dShoulder = (side: ArmSide): number => (obs?.[side] ? len(horiz(sub(obs[side]!.shoulderWorld, him.position))) : Infinity);
+    const near: ArmSide = dShoulder('left') <= dShoulder('right') ? 'left' : 'right';
+    const at = add(addScaled(him.position, norm(scale(toHim, -1), v3(1, 0, 0)), W.hand.inM), v3(0, W.hand.upM, 0));
+    const touching = obs?.[near]?.touchingTarget === R.target;
+    if (touching && this.rideT === null) this.rideT = ctx.t;
+    const inReach = !!obs?.[near] && len(sub(at, obs[near]!.shoulderWorld)) <= W.reachM;
+    const riding = inReach && (this.rideT === null || ctx.t - this.rideT < W.s - 1e-9);
+    const arms: PlayerIntent['arms'] = { left: { action: 'rest', targetWorld: v3() }, right: { action: 'rest', targetWorld: v3() } };
+    if (riding) arms[near] = { action: 'reach', targetWorld: at };
+    // the push: wide of his way and a little back against it
+    const wide = sub(toHim, scale(way, dot(toHim, way)));
+    const forceWorld = scale(norm(add(norm(wide, v3()), scale(way, -W.backF)), v3()), W.n);
+    return {
+      locomotion: { desiredVelocityWorld: vel, desiredFacingWorld: this.lastFacing, effort: 1, yawEffort: 1, stance: this.stanceRequest(P.stance) },
+      arms,
+      posture: { leanDirWorld: this.lastFacing, leanRad: rad(P.stance.leanDeg), hinge: { rad: rad(P.stance.hingeDeg), dropM: P.stance.dropM } },
+      block: { request: { ...R }, profile: P, ...(riding ? { ride: { side: near, forceWorld } } : {}) },
+      debug: { phase: 'block:ride', riding, touching },
     };
   }
 
