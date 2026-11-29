@@ -4,8 +4,9 @@
 // of the rusher's upper arms), and once his left is off it reaches for its ready point, which the rusher's body blocks.
 // The film (the second tackle-win study): once the move is stopped the hands come back one at a time, the knocked one
 // first within about 0.3 s, the other 0.1-0.9 s later, both on within about 1.2 s, never a two-hand reset.
-// BL-F16-ripStopped as registered (HANDS_V9) captured at 4.5 s, while B's rip is on (it ends unlifted at 4.621 s);
-// resumed under HANDS_V11 and with twins: as registered (no regain), and the regain with no stagger (both hands at once).
+// BL-F16-ripStopped as registered (HANDS_V11) captured at 4.5 s, while B's rip is on (it ends unlifted at 4.621 s; up
+// to there the same as at p57 on HANDS_V9); resumed as registered and with twins: on HANDS_V9 (no regain), and the
+// regain with no stagger (both hands at once).
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { allFixtures } from '../src/sim/fixtures';
@@ -111,7 +112,7 @@ describe('plan 16 (p58), the blocker\'s regain', () => {
     expect(on.holding).toBe(0);
   });
 
-  it('twins from the same capture: as registered (HANDS_V9) neither palm is on B inside his arms within 1.2 s of the stop; the regain with no stagger puts both hands in at once', { timeout: 120000 }, async () => {
+  it('twins from the same capture: on HANDS_V9 (as at p57) neither palm is on B inside his arms within 1.2 s of the stop; the regain with no stagger puts both hands in at once', { timeout: 120000 }, async () => {
     const v9 = await run(await resumed(HANDS_V9));
     expect(v9.regainT).toEqual({});
     for (const s of SIDES) expect(v9.onT[s] === undefined || v9.onT[s]! - v9.ripEndT! >= 1.2).toBe(true);
@@ -119,10 +120,10 @@ describe('plan 16 (p58), the blocker\'s regain', () => {
     expect(Math.abs(together.regainT.left! - together.regainT.right!)).toBeLessThan(0.1);
   });
 
-  it('the regain on no registered fixture yet (flag off)', () => {
-    for (const d of allFixtures())
-      for (const p of d.players) expect((p.controller as { profile?: { handFight?: BlockHandFight } }).profile?.handFight?.regain).toBeUndefined();
-    // (twin: the profile this step adds has it)
-    expect(HANDS_V11.regain).toBeDefined();
+  it('the regain only in the BL family', () => {
+    const has = (d: FixtureDef): boolean => d.players.some((p) => !!(p.controller as { profile?: { handFight?: BlockHandFight } }).profile?.handFight?.regain);
+    for (const d of allFixtures()) if (has(d)) expect(d.id).toMatch(/^BL-/);
+    // (twin: the rep it is for has it)
+    expect(has(FIX(ID))).toBe(true);
   });
 });

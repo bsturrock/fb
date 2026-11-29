@@ -4,7 +4,7 @@
 // ragdoll and the family base profiles); `registered` (fixtures/index.ts) names the layers the family takes on top.
 // A is at -z facing +z, B at +z facing -z (B's lateral offset on world x).
 import type { FixtureDef, PlayerSetup } from '../fixture';
-import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V9, HANDS_V10, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
+import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V10, HANDS_V11, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
 import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, withOverSet, type BlockContest } from '../block-base';
 import { PALM_PUSH_V1, withUpperArmClearance, type PalmPushProfile } from '../profiles';
 import { v3 } from '../vec';
@@ -456,7 +456,7 @@ export const BL_SCENES: BlockSceneOpts[] = [
   },
   {
     id: 'BL-F16-ripStopped',
-    title: "Rip, stopped, at the film's pace: BL-F15's rip against a blocker who reads it (LATE_READS_RIP_V2: A's slide late, 0.4 m/s, until B begins the rip, then up to 2 m/s; 8 s); at 4.0 s B clubs A's left arm and dips to rip, but A slides back across him as he loads and the rip is driven into nothing under A's arm and given up; A stays in front of him (p57; p55 at 4.6 s, given up undriven)",
+    title: "Rip, stopped, at the film's pace: BL-F15's rip against a blocker who reads it (LATE_READS_RIP_V2: A's slide late, 0.4 m/s, until B begins the rip, then up to 2 m/s; 8 s); at 4.0 s B clubs A's left arm and dips to rip, but A slides back across him as he loads and the rip is driven into nothing under A's arm and given up (4.62 s); A stays in front of him, and his hands come back onto B inside one at a time (HANDS_V11): his knocked left on B's chest at 4.90 s, washing B's right arm out, his right on and pushing at 5.35 (p58; p57 his hands stayed wide around B; p55 at 4.6 s, given up undriven)",
     A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'two-point', 'offense', 3.3),
     B: { ...setIn(drive(0.6, 'over', undefined, BLOCK_STRIKE_V5, CONTEST_V2), 'three-point', 'defense', 3.3), rips: [{ atS: 4.0, hand: 'left' }] },
     sepM: 2,
@@ -464,8 +464,9 @@ export const BL_SCENES: BlockSceneOpts[] = [
     durationS: 8,
     ...NEWER_SET,
     toeOut: true,
-    // (p57: BL-F15's rusher at the film's pace against LATE_READS_RIP on SPACE_V2; p55: HANDS_V8, the rip at 4.6 s)
-    handFight: HANDS_V9,
+    // (p58: HANDS_V11, A's hands back onto B inside one at a time once the rip is stopped; p57: BL-F15's rusher at the
+    // film's pace against LATE_READS_RIP on SPACE_V2; p55: HANDS_V8, the rip at 4.6 s)
+    handFight: HANDS_V11,
     point: { x: 0, behindM: 6.4, space: LATE_READS_RIP_V2 },
   },
   {
