@@ -1664,6 +1664,8 @@ export class Simulation {
   private retained(pl: PlayerRuntime): boolean {
     // (p41: his fire-out, `PunchState.fire`: the block's footwork from the snap)
     if (pl.block?.punch?.fire && pl.block.punch.phase !== 'drive' && !this.opts.debug?.block?.fireFree) return true;
+    // (p59, `BlockSpace.set`: his kick slide, the block's footwork from the snap)
+    if (pl.intent.block?.set && pl.controlMode === 'supported' && !pl.rag) return true;
     // (p57, `HandRip.free`: not his own engaged state, nor his man's on him, while he rips)
     const ripping = ripFree(pl.block?.hands, pl.intent.block?.profile.handFight);
     if (!this.opts.debug?.block?.feetIgnore && !ripping) for (const o of this.players) if (o.block?.phase === 'engaged' && (o === pl || o.block.target === pl.id)) return true;

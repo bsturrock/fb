@@ -285,6 +285,8 @@ export interface PlayerIntent {
      * man, `forceWorld` (N, horizontal) on his man and as much back on him; absent, none.
      */
     ride?: { side: ArmSide; forceWorld: Vec3 };
+    /** Plan 16 (p59, controllers/block.ts `BlockSpace.set`): the blocker in his kick slide: his feet the block's contact stepping; absent, not. */
+    set?: true;
   };
   /** Controller-reported diagnostics (phase names, aim points). Never read by mechanics. */
   debug?: Record<string, unknown>;

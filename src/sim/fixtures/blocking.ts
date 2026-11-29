@@ -4,7 +4,7 @@
 // ragdoll and the family base profiles); `registered` (fixtures/index.ts) names the layers the family takes on top.
 // A is at -z facing +z, B at +z facing -z (B's lateral offset on world x).
 import type { FixtureDef, PlayerSetup } from '../fixture';
-import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V10, HANDS_V11, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
+import { BLOCK_STRIKE_V1, BLOCK_STRIKE_V2, BLOCK_STRIKE_V5, GAZE_V1, RUN_IN_V1, withRunIn, LEAN_IN_V2, LEAN_IN_V5, LEAN_IN_V6, BLOCK_V1, chestShiftM, preSnapKey, withAimThrough, withAthletic, withFollowThrough, withFrame, withLanes, LANES_V1, LANES_TOPS, LANES_ARM, SHOULDER_TOPS_HIGH_M, LANE_TIE_V1, withLaneTie, withLaneOnStrike, withStrikeAtLoadGap, STRIKE_AT_LOAD_GAP_M, withToeOut, TOE_OUT_DEG, withHandFight, HANDS_V1, HANDS_V5, HANDS_V7, HANDS_V10, HANDS_V11, withSpace, SPACE_V1, SPACE_V2, RIDE_V1, CHARGE_V1, SET_V1, type BlockSpace, withUnder, UNDER_V1, withBase, withContest, withGaze, withLeanIn, withStrike, type AthleticStance, type BlockHandFight, type BlockHands, type RePunchRequest, type RipRequest, type SwipeRequest, type BlockIntent, type BlockProfile, type BlockStrike, type LeanGeometry, type LeanInStance, type PreSnapStance } from '../controllers/block';
 import { BASE_V2, CONTEST_V1, CONTEST_V2, INSIDE_LEVERAGE, BURST_TAPER_BEATEN, withArmsGive, withBurstTaper, withHeldByPush, withInsideLeverage, withLegsHold, withLowUnheld, withOverSet, type BlockContest } from '../block-base';
 import { PALM_PUSH_V1, withUpperArmClearance, type PalmPushProfile } from '../profiles';
 import { v3 } from '../vec';
@@ -310,6 +310,19 @@ export const LATE_READS_RIP_V2: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-l
 export const LATE_SLIDE_RIDE: BlockSpace = { ...LATE_SLIDE_V2, id: 'space-v2-late-slide-ride', beaten: RIDE_V1 };
 /** Plan 16 (p58): SPACE_V2 with the blocker's slide held to 1 m/s (half SPACE_V2's) and the beaten man's ride (RIDE_V1): quick enough to stop BL-F15's rip (A back in front of B as it would drive), not a club and run. */
 export const MID_SLIDE_RIDE: BlockSpace = { ...SPACE_V2, id: 'space-v2-mid-slide-ride', slide: { ...SPACE_V2.slide, maxMps: 1 }, beaten: RIDE_V1 };
+/**
+ * Plan 16 (p59): the edge rep from wide (`1v1s` 014): SPACE_V2 with the rusher's charge at the blocker's outside shoulder
+ * (CHARGE_V1) and the blocker's kick slide toward the point (SET_V1).
+ */
+export const EDGE_SET: BlockSpace = { ...SPACE_V2, id: 'space-v2-edge-set', charge: CHARGE_V1, set: SET_V1 };
+/**
+ * Plan 16 (p59): CONTEST_V2 for a rusher who charges into his man (`SpaceCharge`): knocked back read from 3 m/s2 to 12 (V2's
+ * 0.5 to 2.5). His own braking into his man (up to 8 m/s2, `meet`) read as a knock stood him fully up as the arms met
+ * him: his push cut, he gave his ground back and his own legs fell back under him.
+ */
+export const CONTEST_V2_CHARGE: BlockContest = { ...CONTEST_V2, id: 'contest-v2-charge', stood: { ...CONTEST_V2.stood, knockMps2: [3, 12] } };
+/** Plan 16 (p59): BLOCK_STRIKE_V5 without its fire-out (a man whose space moves him from the snap: the set, the charge). */
+export const BLOCK_STRIKE_V5_SPACE: BlockStrike = { ...BLOCK_STRIKE_V5, id: 'strike-v5-space', fire: undefined };
 
 /**
  * Plan 16 (p49): the set the newer scenes run (BL-F9-threePoint, BL-F10-twoPointVsThree, BL-F11-runIn: every flag of p44 to

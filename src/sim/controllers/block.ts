@@ -119,6 +119,62 @@ export interface BlockSpace {
   /** (p55) `recoverMps`: once his man has begun a rip (`HandRip`), the blocker's slide at most this for the rest of the rep (he reads the move and plays the edge harder); absent, `maxMps` throughout */
   slide: { gainPerS: number; maxMps: number; recoverMps?: number };
   reachM: number;
+  /** (p59) the rusher's charge from wide, before he is engaged (`SpaceCharge`); absent, the block's approach and the edge's pull */
+  charge?: SpaceCharge;
+  /** (p59) the blocker's kick slide, from the snap until he is engaged (`SpaceSet`); absent, the block's approach toward the rusher */
+  set?: SpaceSet;
+}
+
+/**
+ * Plan 16 (p59, `BlockSpace.charge`): the rusher's charge from wide (pass-rush film, `1v1s` 014 and the tackle wins: a
+ * stand-up rusher 1.5-3 m outside the tackle runs a straight diagonal at his outside shoulder, about 3 m/s over the close
+ * and 4.5-6 at the peak, the two men's lines meeting at 30-50 deg; not a head-on shuffle). Until he is engaged, the rusher
+ * runs at `mps` for the corner: the point `cornerM` out from the blocker's centre across the blocker's line to the point
+ * on the rusher's side (`SpaceState.side`) and `aheadM` in front of him along it (the blocker's outside shoulder at
+ * arm's length, as the blocker now stands: it moves with him); facing his way, turned onto the blocker from `faceFarM`
+ * of the blocker's centre to fully at `faceNearM`, at full effort (as the run past); braked at `meet.brakeMps2` to meet him at `meet.mps` at `meet.atM` from
+ * his centre (the film's closing pace, about 3 m/s through the close, is not the peak's). Engaged, the block's own (the
+ * contest), his pull for the edge at most
+ * `edgeMps` (he drives through the blocker for the point, held at arm's length, not round him in a strafe), and while a
+ * palm of the blocker's is on him his trunk is pitched onto those arms (`press`: his legs' lean, and his hinge at least
+ * `hingeDeg`, the hinge's bound raised to it; the film's rusher pitched 40-50 deg with his legs trailing). He strikes nothing: until he
+ * is engaged his hands are carried low and outside (`hands`, as `BlockProfile.ready` is placed), then they go on as the
+ * block's own (the film: the rusher's hands low and outside at the body's overlap, then pressing the blocker's near arm).
+ */
+export interface SpaceCharge {
+  mps: number;
+  cornerM: number;
+  aheadM: number;
+  faceFarM: number;
+  faceNearM: number;
+  edgeMps: number;
+  press: { leanDeg: number; hingeDeg: number };
+  hands: { forwardM: number; x: number; y: number };
+  meet: { mps: number; atM: number; brakeMps2: number };
+}
+
+/**
+ * Plan 16 (p59, `BlockSpace.set`): the blocker's kick slide (passpro film: against a stand-up rusher about 3 m wide the
+ * tackle kick-slides 3-4 steps of 0.3-0.5 m, outside foot first, feet never crossed, 1.5-2 m of depth in about 0.8 s, and
+ * meets him at arm's length with his feet set; he does not step up into him). From the snap until he is engaged, the
+ * blocker gives ground toward the point at up to `mps`, braked at `brakeMps2` to stop `untilM` from it, while sliding
+ * onto the rusher's line to the point (`slide`), his back to the point (square to the line, not turned to the rusher as
+ * he comes from wide: turned, his outside arm's punch crossed his own chest); his feet are the block's contact stepping
+ * (`PlayerIntent.block.set`). From the snap on his base is `widthAddM` wider per foot than his stance's (film: 0.7-1.0 m
+ * between the feet), and his punch is one hand first (film: the outside hand on the near shoulder or chest, the other
+ * 0.1-0.9 s later, never both at once): striking, only his outside hand (on the rusher's side of his line to the point)
+ * is thrown, the other kept at the load; it goes on as the block's own hands do once `secondS` has passed since he was
+ * engaged. His palms on the inside go to `aim` (film: on the rusher's near shoulder or upper chest; the inside lane's
+ * aim at his sternum, on a rusher pitched onto the arms, brought both palms in under his chin and the inside arm across
+ * his own chest). Engaged, the block's own.
+ */
+export interface SpaceSet {
+  mps: number;
+  brakeMps2: number;
+  untilM: number;
+  widthAddM: number;
+  secondS: number;
+  aim: HandAim;
 }
 
 /**
@@ -171,6 +227,26 @@ export const SPACE_V2: BlockSpace = { ...SPACE_V1, id: 'space-v2', rush: { ...SP
  * runs pitched him over (his core 35-70 deg off upright, down), so he stays in his block's stance.
  */
 export const RIDE_V1: BeatenRide = { mps: 4, gainPerS: 3, trailM: 0.6, besideM: 0.5, hand: { upM: 0.25, inM: 0.2 }, reachM: 0.8, s: 0.8, n: 200, backF: 0.5, brakeMps2: 3 };
+
+/**
+ * Plan 16 (p59): the first charge from wide (`SpaceCharge`; `1v1s` 014): at up to 5.5 m/s for the corner 0.6 m out from the
+ * blocker's centre and 0.6 m in front of him (his outside shoulder at arm's length), facing his way until 2.5 m from him,
+ * turned fully onto him by 1.2 m; braked at 8 m/s2 to meet him at 2.5 m/s 1 m from his centre (the film's close, about 3
+ * m/s); engaged, his pull for the edge at most 0.1 m/s, and pitched onto his man's arms on a hinge of at least 36 deg with
+ * his legs' lean 2 deg (his trunk 40-50 deg off upright, the legs under it: a larger legs' lean crept on against the
+ * balance's bound and tipped him over onto the blocker); his hands carried 5 cm forward of the ready point, 0.32 m out and
+ * 0.25 m under it.
+ */
+export const CHARGE_V1: SpaceCharge = { mps: 5.5, cornerM: 0.6, aheadM: 0.6, faceFarM: 2.5, faceNearM: 1.2, edgeMps: 0.1, press: { leanDeg: 2, hingeDeg: 36 }, hands: { forwardM: 0.05, x: 0.32, y: -0.25 }, meet: { mps: 2.5, atM: 1.0, brakeMps2: 8 } };
+
+/**
+ * Plan 16 (p59): the first kick slide (`SpaceSet`; passpro film): back toward the point at up to 2.2 m/s, braked at 4 m/s2
+ * to stop 4.8 m from it (with the point 6.4 m behind his start, 1.6 m of depth); his base 0.2 m wider per foot; his
+ * other hand on 0.25 s after he is engaged; his palms on the inside 0.5 m over the rusher's origin and 0.2 m out
+ * from his centre line (on his pitched trunk, his near shoulders; outside the hold's frame), 6 cm deep, the elbow's pole down and a little forward,
+ * the arm at 0.68 m (nearly straight).
+ */
+export const SET_V1: SpaceSet = { mps: 2.2, brakeMps2: 4, untilM: 4.8, widthAddM: 0.2, secondS: 0.25, aim: { y: 0.5, x: 0.2, depthM: 0.06, pole: { x: 0, y: -1, z: 0.1 }, lengthM: 0.68 } };
 
 /** Plan 16 (p55): a block profile with space (`BlockSpace`), under an id that names it. */
 export const withSpace = (p: BlockProfile, S: BlockSpace): BlockProfile => ({ ...p, id: `${p.id}+${S.id}`, space: S });
@@ -264,6 +340,27 @@ export function throughVelocity(T: { acrossMps: number }, mps: number, v: Vec3, 
   const u = norm(v, v3(0, 0, 1));
   const across = clampLen(sub(want, scale(u, dot(want, u))), T.acrossMps);
   return scale(norm(add(scale(u, mps), across), u), mps);
+}
+
+/**
+ * Plan 16 (p59, `SpaceCharge`): the rusher's charge now (world, horizontal): his velocity, at `mps` (braked to `meet`) for the corner (the
+ * point `cornerM` out from the blocker's centre on his `side` of the blocker's line to the point and `aheadM` in front of
+ * him along it), and his facing, his way turned onto the blocker (`dir`, from him to the blocker) from `faceFarM` of the
+ * blocker's centre (`dist`) to fully at `faceNearM`.
+ */
+export function chargeAt(C: SpaceCharge, me: Vec3, him: Vec3, point: Vec3, side: 1 | -1, dir: Vec3, dist: number): { v: Vec3; face: Vec3 } {
+  const n = norm(horiz(sub(point, him)), scale(dir, -1));
+  const corner = add(add(him, scale(v3(n.z, 0, -n.x), side * C.cornerM)), scale(n, -C.aheadM));
+  const way = norm(horiz(sub(corner, me)), dir);
+  const w = clamp((dist - C.faceNearM) / Math.max(1e-6, C.faceFarM - C.faceNearM), 0, 1);
+  const mps = Math.min(C.mps, Math.sqrt(C.meet.mps * C.meet.mps + 2 * C.meet.brakeMps2 * Math.max(0, dist - C.meet.atM)));
+  return { v: scale(way, mps), face: norm(add(scale(way, w), scale(dir, 1 - w)), dir) };
+}
+
+/** Plan 16 (p59, `SpaceSet`): the blocker's kick slide's speed toward the point (m/s): up to `mps`, braked at `brakeMps2` to stop `untilM` from it. */
+export function setBackMps(S: SpaceSet, me: Vec3, point: Vec3): number {
+  const left = len(horiz(sub(point, me))) - S.untilM;
+  return left > 0 ? Math.min(S.mps, Math.sqrt(2 * S.brakeMps2 * left)) : 0;
 }
 
 /** Plan 16 (p53): a blocker's side of the ball. */
@@ -3250,7 +3347,9 @@ export class BlockController implements Controller {
     const rushSide = (): 1 | -1 => sp?.side ?? (spaceFacts(him.position, me.position, R.point!).offM >= 0 ? 1 : -1);
     // (p55, `slide.recoverMps`: once his man has begun a rip, he slides harder to get back and stay in front of him)
     const slide = SP?.slide.recoverMps !== undefined && SIDES.some((s) => (ctx.observed.block?.[R.target]?.hands?.[s]?.rips ?? 0) > 0) ? { ...SP.slide, maxMps: SP.slide.recoverMps } : SP?.slide;
-    const across = role === 'blocker' ? slideAcross(slide!, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
+    const across0 = role === 'blocker' ? slideAcross(slide!, me.position, him.position, hv, R.point!, dir) : role === 'rusher' ? rushAcross(SP!.rush, me.position, him.position, R.point!, rushSide(), dir) : sub(hv, scale(dir, dot(hv, dir)));
+    // (p59, `charge.edgeMps`: engaged, the charging rusher drives through his man for the point, his pull for the edge held)
+    const across = role === 'rusher' && SP!.charge && phase !== 'approach' ? clampLen(across0, SP!.charge.edgeMps) : across0;
     const obs = ctx.observed.arms[ctx.self];
     const handOn = SIDES.some((side) => !!obs?.[side]?.pushId);
     // the punch as a strike (a profile with one): its phase from the last (his engaged state's) and what holds now
@@ -3279,7 +3378,10 @@ export class BlockController implements Controller {
     const HF = P.handFight;
     const wasHands = HF && ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].hands : undefined;
     // (p52, `rePunch`: a hand that won the inside by a re-punch kept on the re-punch's aim)
-    const aimOf = (side: ArmSide): HandAim => (HF?.rePunch && wasHands?.[side]?.lane === 'inside' && wasHands[side].rePunches ? HF.rePunch.aim : HF && P.lanes ? P.lanes[wasHands?.[side]?.lane ?? 'inside'] : aim);
+    // (p59, `set.aim`: the set blocker's palms on the inside on his man's near shoulders)
+    const setAim = role === 'blocker' ? SP!.set?.aim : undefined;
+    const aimOf0 = (side: ArmSide): HandAim => (HF?.rePunch && wasHands?.[side]?.lane === 'inside' && wasHands[side].rePunches ? HF.rePunch.aim : HF && P.lanes ? P.lanes[wasHands?.[side]?.lane ?? 'inside'] : aim);
+    const aimOf = (side: ArmSide): HandAim => (setAim && (HF && P.lanes ? (wasHands?.[side]?.lane ?? 'inside') : (lane ?? 'inside')) === 'inside' && !(HF?.rePunch && wasHands?.[side]?.rePunches) ? setAim : aimOf0(side));
     // a palm's aim on him (world): my right hand on his left side (his frame), the side across from it, `depth` into his chest
     // (p45, `aimThrough`: the point on his chest, `depth` on beyond it along the line from my shoulder)
     const aimPointOf = (side: ArmSide, aim: HandAim, depth: number): Vec3 => {
@@ -3340,12 +3442,20 @@ export class BlockController implements Controller {
     const sl = P.contest ? (ctx.observed.block?.[ctx.self]?.stood ?? 0) : 0;
     // (p41, the fire-out: his punch out of his pre-snap stance until a strike lands)
     const fire = K?.fire && pu?.fire && pu.phase !== 'drive' ? K.fire : undefined;
+    // (p59, `set`: the blocker's one hand first, his outside hand (on the rusher's side of his line to the point), the
+    // other held until `secondS` after he was engaged)
+    const outside = role === 'blocker' && SP!.set ? this.outsideHand(obs, me.position, R.point!, rushSide()) : undefined;
+    const engagedS = phase === 'engaged' ? ctx.t - (ctx.observed.block?.[ctx.self]?.since ?? ctx.t) : 0;
+    const second = (side: ArmSide): boolean => !!outside && side !== outside && engagedS + 1e-9 < SP!.set!.secondS;
+    // (p59, `charge.press`: the charging rusher engaged pitched onto his man's arms)
+    const PR = role === 'rusher' && SP!.charge && phase === 'engaged' ? SP!.charge.press : undefined;
     // (p46, the contest's `armsGive`: his palms' effort, given as he is stood up)
     const pushEffort = P.contest?.armsGive ? effort * (1 - sl) : effort;
     let along: number;
     // (p48, `frame`: his arms against his man hold him there as his hands on)
     const framed = !!P.frame && SIDES.some((side) => obs?.[side]?.touchingTarget === R.target);
-    if (phase === 'engaged' && (handOn || framed)) {
+    // (p59, `charge.press`: the charging rusher pitched onto his man's arms drives on into them)
+    if (phase === 'engaged' && (handOn || framed || !!PR)) {
       const mine = horiz(me.position);
       if (!this.anchor || dot(sub(mine, this.anchor), dir) > 0) this.anchor = mine;
       const given = Math.max(0, dot(sub(this.anchor, mine), dir));
@@ -3370,7 +3480,12 @@ export class BlockController implements Controller {
       // (p47, `runIn`: running in, at his own speed whatever the gap)
       if (P.runIn && phase !== 'engaged') along = P.runIn.mps;
     }
-    const vel = add(scale(dir, along), across);
+    // (p59, `space.set` and `space.charge`: not yet engaged, the blocker's kick slide toward the point, the rusher's charge
+    // at the corner)
+    const SET = role === 'blocker' && phase === 'approach' ? SP!.set : undefined;
+    const CH = role === 'rusher' && phase === 'approach' ? SP!.charge : undefined;
+    const charge = CH ? chargeAt(CH, me.position, him.position, R.point!, rushSide(), dir, dist) : null;
+    const vel = SET ? add(scale(norm(horiz(sub(R.point!, me.position)), scale(dir, -1)), setBackMps(SET, me.position, R.point!)), across) : charge ? charge.v : add(scale(dir, along), across);
     // the hands: up while closing, punched on from the punch gap (or engaged), pulled back to re-arm when one came off
     const punch = phase === 'engaged' || gap <= P.punchGapM;
     // (p50, `handFight`: what each hand is doing, for his engaged state; a swipe or a knocked hand takes its arm)
@@ -3456,8 +3571,9 @@ export class BlockController implements Controller {
       }
       // the strike's load and strike: both arms together (the drive is the block's own hands, below)
       if (K && pu?.phase !== 'drive') {
-        if (pu?.phase !== 'strike') {
-          // no punch yet: up at the ready point; loading: in at his chest, low
+        if (pu?.phase !== 'strike' || second(side)) {
+          // no punch yet: up at the ready point; loading: in at his chest, low (p59, `set`: the second hand kept there while
+          // the first strikes)
           this.punchedAt[side] = null;
           this.wasOn[side] = false;
           arms[side] = pu ? { action: 'reach', ...loadArm(side, K.load, loadTrunkDeg(K, pu)) } : { action: 'reach', targetWorld: handPoint(side, P.ready) };
@@ -3471,6 +3587,13 @@ export class BlockController implements Controller {
         arms[side] = { action: 'push', targetWorld: aimPoint(side, aim.depthM), push: { effort: pushEffort, extendMps: Math.max(K.strike.extendMps, this.hitMps[side]), ...onArmOf(side, aim) }, ...pole };
         continue;
       }
+      // (p59, `charge`: carried low and outside until he is engaged)
+      if (CH) {
+        this.punchedAt[side] = null;
+        this.wasOn[side] = false;
+        arms[side] = { action: 'reach', targetWorld: handPoint(side, CH.hands) };
+        continue;
+      }
       // ready: in front of his own chest
       const readyLocal = v3(out * P.ready.x, P.ready.y, frontOf(myBody, { x: 0, y: 0, z: 0, w: 1 }, v3(0, 0, 1)) + P.ready.forwardM);
       const readyWorld = add(me.position, qRot(me.rotation, readyLocal));
@@ -3478,7 +3601,7 @@ export class BlockController implements Controller {
       if (o?.pushId) this.punchedAt[side] = ctx.t;
       else if (this.wasOn[side] || (this.punchedAt[side] !== null && ctx.t - this.punchedAt[side]! > P.rearm.retryS)) this.punchedAt[side] = null;
       this.wasOn[side] = !!o?.pushId;
-      if (punch && this.punchedAt[side] === null && o && o.action === 'reach' && o.armedForFreshContact && len(sub(o.palmContactWorld, readyWorld)) <= P.rearm.tolM) this.punchedAt[side] = ctx.t;
+      if (punch && !second(side) && this.punchedAt[side] === null && o && o.action === 'reach' && o.armedForFreshContact && len(sub(o.palmContactWorld, readyWorld)) <= P.rearm.tolM) this.punchedAt[side] = ctx.t;
       if (!punch || this.punchedAt[side] === null) {
         arms[side] = { action: 'reach', targetWorld: readyWorld };
         continue;
@@ -3511,27 +3634,43 @@ export class BlockController implements Controller {
     // (p36, giving ground: stood up by how far he is pushed past his base; p37, the contest: by how hard he is knocked back,
     // hips up and trunk up)
     const S1 = gl > 0 ? { ...S0, heightM: S0.heightM + gl * P.give!.riseM } : S0;
-    const S = slU > 0 ? { ...S1, heightM: S1.heightM + slU * P.contest!.stood.riseM, hingeDeg: Math.max(0, S1.hingeDeg - slU * P.contest!.stood.trunkDeg) } : S1;
+    const S2 = slU > 0 ? { ...S1, heightM: S1.heightM + slU * P.contest!.stood.riseM, hingeDeg: Math.max(0, S1.hingeDeg - slU * P.contest!.stood.trunkDeg) } : S1;
+    // (p59, `charge.press`: pitched onto his man's arms)
+    const S = PR ? { ...S2, leanDeg: PR.leanDeg, hingeDeg: Math.max(S2.hingeDeg, PR.hingeDeg) } : S2;
     // (p41, firing: his feet's frame level, as in the stance he comes out of)
-    const stance = this.stanceRequest(fire && P.flat ? { ...S, flat: { ...P.flat, level: true } } : S);
+    // (p59, `space.set`: the blocker protecting the point on a wider base, from the snap on)
+    const Sw = role === 'blocker' && SP!.set ? { ...S, widthAddM: (S.widthAddM ?? 0) + SP!.set.widthAddM } : S;
+    const stance = this.stanceRequest(fire && P.flat ? { ...Sw, flat: { ...P.flat, level: true } } : Sw);
     // (p43: his eyes on his man, the neck's range his pre-snap stance's)
     const gaze = this.gazeOn(ctx, R.stance ? P.preSnap?.[preSnapKey(R.stance)] : undefined, him);
     const hinged = HF?.knock && SIDES.some((side) => handIntents?.[side].doing === 'knocked' && wasHands?.[side]?.knock?.ended) ? S.hingeDeg + HF.knock.dropDeg : S.hingeDeg;
     // (p51, `body`: his trunk turned, hinged and leaned with his hands)
     const HB = HF?.body && handIntents ? handsBody(HF, handIntents, wasHands, ctx.t) : null;
     // (p55, the run past: facing the point)
-    const fd = ripRun ? norm(horiz(sub(R.point!, me.position)), dir) : dir;
+    // (p59, `set`: in his kick slide, his back to the point)
+    const fd = ripRun ? norm(horiz(sub(R.point!, me.position)), dir) : charge ? charge.face : SET ? norm(horiz(sub(me.position, R.point!)), dir) : dir;
     const leftOf = v3(fd.z, 0, -fd.x);
     const facing = HB ? add(scale(fd, Math.cos(rad(HB.turnDeg))), scale(leftOf, Math.sin(rad(HB.turnDeg)))) : fd;
     const leanV = HB ? add(scale(fd, rad(S.leanDeg)), scale(leftOf, -rad(HB.rollDeg))) : null;
     const runV = ripRun ? ripRunVelocity(HF!.rip!.run, SP!, me.position, him.position, R.point!, sp!.side) : null;
     return {
-      locomotion: { desiredVelocityWorld: runV ?? vel, desiredFacingWorld: facing, effort: runV ? 1 : effort, yawEffort: 1, stance },
+      locomotion: { desiredVelocityWorld: runV ?? vel, desiredFacingWorld: facing, effort: runV || charge ? 1 : effort, yawEffort: 1, stance },
       arms,
       posture: { leanDirWorld: leanV ? norm(leanV, fd) : fd, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
-      block: { request: { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm } } : {}) },
+      block: { request: { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } } : PR ? { hinge: { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } } : {}), ...(SET ? { set: true as const } : {}) },
       debug: { phase: `block:${phase}`, gap, along, hands, ...(K ? { punch: pu?.phase ?? null, reachM } : {}), ...(fire ? { fire: true } : {}), ...(P.lanes ? { lane: lane ?? null } : {}), ...(U ? { under: uw } : {}) },
     };
+  }
+
+  /**
+   * Plan 16 (p59, `BlockSpace.set`): the blocker's outside hand: the one whose shoulder is further out on the rusher's
+   * `side` of his line to the point (as observed; absent without his arms).
+   */
+  private outsideHand(obs: ControllerContext['observed']['arms'][string] | undefined, me: Vec3, point: Vec3, side: 1 | -1): ArmSide | undefined {
+    if (!obs?.left || !obs.right) return undefined;
+    const n = norm(horiz(sub(point, me)), v3(0, 0, 1));
+    const out = scale(v3(n.z, 0, -n.x), side);
+    return dot(sub(obs.left.shoulderWorld, me), out) >= dot(sub(obs.right.shoulderWorld, me), out) ? 'left' : 'right';
   }
 
   /** Plan 16 (p55): his hands at the ready point in front of his chest (world), both arms reaching there. */
