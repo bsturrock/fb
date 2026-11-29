@@ -2,8 +2,8 @@
 // `advanceContest`'s `giving`): the rusher asked for it charges at the blocker's chest with his hands carried, takes the
 // inside, lands on bent arms and drives at the bull's pace; the blocker bulled (the rusher's hands on him inside, lower,
 // driving) gives the ground: his stood level held, no anchor, no overpowered clock, holding where he is with his hands up
-// on the rusher. The contest's rule on constructed motion, then the bull scene (BL_F18_BULL_RUSH, not yet registered:
-// BULL_SPACE, B asked for the bull) and its twin without the request.
+// on the rusher. The contest's rule on constructed motion, then the bull scene (BL_F18_BULL_RUSH, BL-F18-bullRush from
+// p61: BULL_SPACE, B asked for the bull) and its twin without the request.
 import { describe, expect, it } from 'vitest';
 import { advanceContest, CONTEST_V1, newContest } from '../src/sim/block-base';
 import { BL_F18_BULL_RUSH, blockScene } from '../src/sim/fixtures/blocking';

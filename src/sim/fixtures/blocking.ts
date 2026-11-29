@@ -378,6 +378,30 @@ export const NEWER_SET = {
   upperArm: true,
 } as const satisfies Partial<BlockSceneOpts>;
 
+/** Plan 16 (p61): EDGE_KICK (the kick slide, the ball out's ease) with the bull rush (BULL_V1) and the rep's driven result (DRIVEN_V1). */
+export const BULL_SPACE: BlockSpace = { ...EDGE_KICK, id: 'space-v2-edge-kick-bull', driven: DRIVEN_V1, bull: BULL_V1 };
+
+/**
+ * Plan 16 (p61): the bull rush (bull-rush film: from 1.5-3 m, head-up or a little shaded, the rusher runs at the blocker's
+ * chest, lands hands and helmet inside together and walks him back 1.3-2 m/s into the quarterback about 2 s after
+ * contact). A in the two-point holds at 0.5 (BL-F15-rip's A), B stand-up 2.5 m in front of him and 0.3 m outside asked
+ * for the bull at effort 1, the snap at 3.3 s, the point 5 m behind A; the ball out 5 s after the snap, late (the drive
+ * to the point decides first).
+ */
+export const BL_F18_BULL_RUSH: BlockSceneOpts = {
+  id: 'BL-F18-bullRush',
+  title: "Bull rush to the point (bull-rush film): A in the two-point holds at 0.5, B stand-up 2.5 m in front and 0.3 m outside bulls at 1, the snap at 3.3 s, the point 5 m behind A; B lands hands inside and drives A back onto the point (BULL_SPACE), 9 s",
+  A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V1), 'two-point', 'offense', 3.3),
+  B: { ...setIn(drive(1, 'over', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V2_CHARGE), 'two-point', 'defense', 3.3), bull: true },
+  sepM: 2.5,
+  offsetX: 0.3,
+  durationS: 9,
+  ...NEWER_SET,
+  toeOut: true,
+  handFight: HANDS_V14,
+  point: { x: 0, behindM: 5, space: BULL_SPACE, roomM: 4, ballOutS: 5 },
+};
+
 /**
  * The BL scenes (A's hands under, B's over, in every one; every man on the contest, `contested`, striking with
  * BLOCK_STRIKE_V2 (before p40 V1), on the low lean-in LEAN_IN_V2, his feet behind his hips; the two set before the snap,
@@ -520,31 +544,8 @@ export const BL_SCENES: BlockSceneOpts[] = [
     handFight: HANDS_V12,
     point: { x: 0, behindM: 6.4, space: MID_KICK_RIDE, roomM: 8 },
   },
+  BL_F18_BULL_RUSH,
 ];
-
-/** Plan 16 (p61): EDGE_KICK (the kick slide, the ball out's ease) with the bull rush (BULL_V1) and the rep's driven result (DRIVEN_V1). */
-export const BULL_SPACE: BlockSpace = { ...EDGE_KICK, id: 'space-v2-edge-kick-bull', driven: DRIVEN_V1, bull: BULL_V1 };
-
-/**
- * Plan 16 (p61): the bull rush (bull-rush film: from 1.5-3 m, head-up or a little shaded, the rusher runs at the blocker's
- * chest, lands hands and helmet inside together and walks him back 1.3-2 m/s into the quarterback about 2 s after
- * contact). A in the two-point holds at 0.5 (BL-F15-rip's A), B stand-up 2.5 m in front of him and 0.3 m outside asked
- * for the bull at effort 1, the snap at 3.3 s, the point 5 m behind A; the ball out 5 s after the snap, late (the drive
- * to the point decides first).
- */
-export const BL_F18_BULL_RUSH: BlockSceneOpts = {
-  id: 'BL-F18-bullRush',
-  title: "Bull rush to the point (bull-rush film): A in the two-point holds at 0.5, B stand-up 2.5 m in front and 0.3 m outside bulls at 1, the snap at 3.3 s, the point 5 m behind A; B lands hands inside and drives A back onto the point (BULL_SPACE), 9 s",
-  A: setIn(hold(0.5, 'under', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V1), 'two-point', 'offense', 3.3),
-  B: { ...setIn(drive(1, 'over', undefined, BLOCK_STRIKE_V5_SPACE, CONTEST_V2_CHARGE), 'two-point', 'defense', 3.3), bull: true },
-  sepM: 2.5,
-  offsetX: 0.3,
-  durationS: 9,
-  ...NEWER_SET,
-  toeOut: true,
-  handFight: HANDS_V14,
-  point: { x: 0, behindM: 5, space: BULL_SPACE, roomM: 4, ballOutS: 5 },
-};
 
 /** The BL family: the scenes, and the off-centre one mirrored (BL-F6). */
 export const blockingFixtures = (base?: FixtureDef): FixtureDef[] => {
