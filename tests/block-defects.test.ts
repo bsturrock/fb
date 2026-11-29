@@ -59,19 +59,21 @@ const withHands = (F: BlockHandFight, o: BlockSceneOpts): FixtureDef => {
 };
 
 describe('plan 16 (p58), the club: tracked defects (rule 5)', () => {
-  // RIP_END_REST_ELBOW_FLIP. BL-F15-rip (p60: from wide, HANDS_V12): B's rip lifts A's arm at 4.521 s and his palm is over
-  // A's shoulder at 4.717; he is past at 4.737 and his rip ends with the block at 4.742 while his left hand is still high
-  // from the lift (palm 1.2 m up); his left arm goes from the rip's reach to the arm's rest and its elbow swings round in
-  // one tick (shoulder 119 and 65 rad/s at 4.750 and 4.767 s, the visible meter's two supported snaps). p58's run
-  // (BL-F15-rip@264, from 0.35 m outside: 83 and 81 rad/s at 4.517 and 4.533 s, 0.04 s after its rip ended) was the same.
-  // Reached by the moved trajectory: on HANDS_V9 (p57) he ran 0.2 s past the lift before his rip ended and his hand was
-  // down. Twin: the same state (captured at 4.667 s, the arm lifted, 0.08 s before the rip ends) under HANDS_V9 (the rip's
-  // own chop in place of the club, its run at 4 m/s): its own rip end at 4.746 and the same flip 0.02 s after (107 rad/s).
-  it('RIP_END_REST_ELBOW_FLIP present (BL-F15-rip from 4.667 s): B\'s left shoulder snaps as his rip ends, as registered and under HANDS_V9 (twin: not the club, not the run\'s pace)', { timeout: 120000 }, async () => {
+  // RIP_END_REST_ELBOW_FLIP. BL-F15-rip (p60: from wide, HANDS_V13 with the dip): B's rip lifts A's arm at 4.525 s and his
+  // palm is over A's shoulder at 4.650; he is past at 4.746 and his rip ends with the block at 4.750 while his left hand
+  // is still high from the lift (palm 1.24 m up); his left arm goes from the rip's reach to the arm's rest and in its
+  // fourth tick there its elbow swings round 0.47 m (shoulder 90 rad/s at 4.817 s, the visible meter's one supported snap
+  // in the scene). Without the dip (HANDS_V12) it swung round in the first tick (119 and 65 rad/s at 4.750 and 4.767 s);
+  // p58's run (from 0.35 m outside: 83 and 81 rad/s at 4.517 and 4.533 s, its rip ended at 4.479) was the same. Reached
+  // by the moved trajectory: on HANDS_V9 (p57) he ran 0.2 s past the lift before his rip ended and his hand was down.
+  // Twin: the same state (captured at 4.667 s, the arm lifted, 0.08 s before the rip ends) under HANDS_V9 (the rip's own
+  // chop in place of the club, its run at 4 m/s, no dip): its own rip end at 4.754 and the same flip (153 rad/s at 4.817).
+  it('RIP_END_REST_ELBOW_FLIP present (BL-F15-rip from 4.667 s): B\'s left shoulder snaps within 0.12 s of his rip\'s end, as registered and under HANDS_V9 (twin: not the club, not the run\'s pace, not the dip)', { timeout: 120000 }, async () => {
     const cap = loadState('tests/data/state/BL-F15-rip@280.json.gz');
     const flip = (o: { snaps: string[]; endT: number }): void => {
       expect(o.snaps.filter((x) => x.includes('leftShoulder')).length).toBeGreaterThanOrEqual(1);
-      expect(o.snaps.every((x) => x.includes('leftShoulder') && Number(x.split(' ')[0]) > o.endT && Number(x.split(' ')[0]) < o.endT + 0.05)).toBe(true);
+      // (within 0.12 s of the rip's end, as p58's pin had it: 4.48-4.6 s, the end at 4.479)
+      expect(o.snaps.every((x) => x.includes('leftShoulder') && Number(x.split(' ')[0]) > o.endT && Number(x.split(' ')[0]) < o.endT + 0.12)).toBe(true);
     };
     flip(await snapsEnd(await resumeState(cap), 5.4));
     flip(await snapsEnd(await resumeState(cap, { def: withHands(HANDS_V9, F15), variant: ['players.0.controller.profile', 'players.1.controller.profile'] }), 5.4));
