@@ -130,7 +130,8 @@ export interface BlockSceneOpts {
    * start (the offense man's, along his facing) and `x` across; the space given (default SPACE_V1).
    */
   /** (p57) `roomM`: the area this far past the point (m; absent 3): room for a rusher running on through it to stop */
-  point?: { x: number; behindM: number; space?: BlockSpace; roomM?: number };
+  /** (p59) `ballOutS`: the throw clock, the ball out this long after each man's snap (`BlockRequest.ballOutT`; absent, none) */
+  point?: { x: number; behindM: number; space?: BlockSpace; roomM?: number; ballOutS?: number };
 }
 
 /** Plan 16 (p47): the BL palms' slide (`PalmPushProfile.slide`): 1 m/s (a palm landed 8-11 cm under its aim is there in 0.1 s), off the face past 5 mm. */
@@ -190,7 +191,7 @@ function man(id: 'A' | 'B', o: BlockSceneOpts, m: BlockMan, template: PlayerSetu
   const P11 = o.toeOut ? withToeOut(P10, TOE_OUT_DEG) : P10;
   const P12 = o.handFight ? withHandFight(P11, o.handFight === true ? HANDS_V1 : o.handFight) : P11;
   const P = o.point ? withSpace(P12, o.point.space ?? SPACE_V1) : P12;
-  const point = o.point ? { point: v3(o.point.x, 0, -sep / 2 - o.point.behindM) } : {};
+  const point = o.point ? { point: v3(o.point.x, 0, -sep / 2 - o.point.behindM), ...(o.point.ballOutS !== undefined ? { ballOutT: (m.fromS ?? 0) + o.point.ballOutS } : {}) } : {};
   const set = (m.fromS ?? 0) <= 0 && !m.walkInMps;
   // (p39: a man in a pre-snap stance is set in it from the reset)
   const pre = m.stance && !m.walkInMps ? P.preSnap?.[preSnapKey(m.stance)] : undefined;

@@ -3,11 +3,13 @@
 // toward the point on a wide base, his outside hand first). A constructed scene (both men in the two-point, A holding at
 // 0.5 and B rushing at 0.5, B 2.2 m outside A and 1.6 m apart, the snap at 3.3 s, the point 6.4 m behind A; EDGE_SET),
 // captured at 3.25 s, before the snap; resumed as built and with twins: without the charge, without the set, with both
-// of A's hands thrown at once, and with B's press flat.
+// of A's hands thrown at once, and with B's press flat. The throw clock (`BlockRequest.ballOutT`, `BlockSpace.ballOut`):
+// the rep's result (`nextSpace`), and from the same capture the ball out 3 s after the snap, both men easing off and
+// standing; twins without the space's ballOut (the result, but they play on) and with no clock.
 import { describe, expect, it } from 'vitest';
 import type { FixtureDef } from '../src/sim/fixture';
 import { BLOCK_STRIKE_V5_SPACE, blockScene, contested, CONTEST_V2_CHARGE, EDGE_SET, NEWER_SET, type BlockMan } from '../src/sim/fixtures/blocking';
-import { GAZE_V1, HANDS_V7, LEAN_IN_V6, withGaze, type BlockSpace } from '../src/sim/controllers/block';
+import { BALL_OUT_V1, GAZE_V1, HANDS_V7, LEAN_IN_V6, nextSpace, withGaze, type BlockSpace } from '../src/sim/controllers/block';
 import { CONTEST_V1, type BlockContest } from '../src/sim/block-base';
 import { Simulation, type PlayerRuntime } from '../src/sim/simulation';
 import { captureState, resumeState, type StateCapture } from './state';
@@ -24,7 +26,8 @@ const man = (intent: 'hold' | 'drive', side: 'offense' | 'defense', C: BlockCont
   stance: { kind: 'two-point', side },
   fromS: SNAP,
 });
-const edgeScene = (S: BlockSpace): FixtureDef =>
+/** (`ballOutS`: the throw clock, the ball out this long after the snap) */
+const edgeScene = (S: BlockSpace, ballOutS?: number): FixtureDef =>
   blockScene(
     {
       id: 'BL-T-edgeSet',
@@ -37,7 +40,7 @@ const edgeScene = (S: BlockSpace): FixtureDef =>
       ...NEWER_SET,
       toeOut: true,
       handFight: HANDS_V7,
-      point: { x: 0, behindM: 6.4, space: S },
+      point: { x: 0, behindM: 6.4, space: S, ...(ballOutS !== undefined ? { ballOutS } : {}) },
     },
     FIX('L3-F6-hold'),
   );
@@ -53,22 +56,23 @@ const trunkDeg = (P: PlayerRuntime): number => {
   const z = (M.leftShoulder.z + M.rightShoulder.z - M.leftHip.z - M.rightHip.z) / 2;
   return (Math.atan2(Math.hypot(x, z), y) * 180) / Math.PI;
 };
+let cap: StateCapture | null = null;
+/** The constructed scene at 3.25 s, before the snap. */
+async function captured(): Promise<StateCapture> {
+  if (!cap) {
+    const sim = await Simulation.create(edgeScene(EDGE_SET));
+    while (sim.t < SNAP - 0.05 - 1e-9) {
+      sim.stepTick();
+      await pace();
+    }
+    cap = captureState(sim);
+    sim.dispose();
+  }
+  return cap;
+}
 
 describe('plan 16 (p59), the edge rep from wide: the charge and the kick slide', () => {
   const VARIANT = ['players.0.controller.profile', 'players.1.controller.profile'];
-  let cap: StateCapture | null = null;
-  async function captured(): Promise<StateCapture> {
-    if (!cap) {
-      const sim = await Simulation.create(edgeScene(EDGE_SET));
-      while (sim.t < SNAP - 0.05 - 1e-9) {
-        sim.stepTick();
-        await pace();
-      }
-      cap = captureState(sim);
-      sim.dispose();
-    }
-    return cap;
-  }
   interface Out {
     /** each palm's first push on (`<id>.<arm>`, s) */
     on: Record<string, number>;
@@ -183,5 +187,100 @@ describe('plan 16 (p59), the edge rep from wide: the charge and the kick slide',
     expect(on.giveOn).toBeLessThan(0.4);
     const off = await run({ ...EDGE_SET, id: 'edge-set-press-flat', charge: { ...EDGE_SET.charge!, press: { leanDeg: 0, hingeDeg: 0 } } });
     expect(off.trunkB).toBeLessThan(30);
+  });
+});
+
+describe('plan 16 (p59), the throw clock', () => {
+
+  const f = { offM: 0.1, aheadM: -1, toPointM: 4 };
+  it('the rep\'s result once the ball is out: the blocker\'s with the point not reached by then, the rusher\'s once reached; kept as it was after. Twin with no clock: no result', () => {
+    const before = nextSpace(undefined, f, 5.9, EDGE_SET, 6.0);
+    expect(before.ballOutT).toBeUndefined();
+    expect(before.won).toBeUndefined();
+    const out = nextSpace(before, f, 6.0, EDGE_SET, 6.0);
+    expect(out.ballOutT).toBe(6.0);
+    expect(out.won).toBe('blocker');
+    const later = nextSpace(out, { ...f, toPointM: 0.5 }, 6.5, EDGE_SET, 6.0);
+    expect(later.reachedT).toBe(6.5);
+    expect([later.ballOutT, later.won]).toEqual([6.0, 'blocker']);
+    const reached = nextSpace(undefined, { ...f, toPointM: 0.5 }, 5.5, EDGE_SET, 6.0);
+    expect(nextSpace(reached, f, 6.0, EDGE_SET, 6.0).won).toBe('rusher');
+    const none = nextSpace(nextSpace(undefined, f, 5.9, EDGE_SET), f, 6.0, EDGE_SET);
+    expect(none.ballOutT).toBeUndefined();
+    expect(none.won).toBeUndefined();
+  });
+  // the ball out 3 s after the snap (6.3 s), 2.1 s into the hold
+  const OUT_S = 3;
+  const OUT_T = SNAP + OUT_S;
+  const HELD: BlockSpace = { ...EDGE_SET, id: 'edge-set-ball-out', ballOut: BALL_OUT_V1 };
+  const VARIANT = ['players.0.controller.profile', 'players.1.controller.profile', 'players.0.controller.request', 'players.1.controller.request'];
+  interface Out {
+    /** each man's `ballOut` event: when, and the result it gave */
+    out: Record<string, { t: number; won?: string }>;
+    /** the result in each man's space state at the end */
+    won: Record<string, string | undefined>;
+    /** the largest horizontal speed of either man's centre over 0.05 s from 0.6 s after the ball is out (m/s) */
+    speedAfter: number;
+    /** B's trunk pitch 1.2 s after the ball is out (deg) */
+    trunkB: number;
+    /** palms pushing 1.2 s after the ball is out */
+    pushing: string[];
+    falls: string[];
+  }
+  async function run(S: BlockSpace, ballOutS: number | undefined, toS = OUT_T + 1.7): Promise<Out> {
+    const s = await resumeState(await captured(), { def: edgeScene(S, ballOutS), variant: VARIANT });
+    const P = Object.fromEntries(s.players.map((p) => [p.id, p])) as Record<'A' | 'B', PlayerRuntime>;
+    const o: Out = { out: {}, won: {}, speedAfter: 0, trunkB: NaN, pushing: [], falls: [] };
+    const on = new Set<string>();
+    const last: Record<string, XZ> = {};
+    let lastT = s.t;
+    let ev = s.events.length;
+    while (!s.done && s.t < toS - 1e-9) {
+      s.stepTick();
+      await pace();
+      for (; ev < s.events.length; ev++) {
+        const e = s.events[ev] as { type: string; t: number; playerId?: string; data?: { arm?: string; won?: string } };
+        if (e.type === 'pushBegin') on.add(`${e.playerId}.${e.data?.arm}`);
+        if (e.type === 'pushEnd') on.delete(`${e.playerId}.${e.data?.arm}`);
+        if (e.type === 'ballOut') o.out[e.playerId!] ??= { t: e.t, won: e.data?.won };
+        if (e.type === 'lossOfSupport') o.falls.push(`${e.playerId}@${e.t.toFixed(2)}`);
+      }
+      if (s.t - lastT >= 0.05 - 1e-9) {
+        for (const p of [P.A, P.B]) {
+          const c = s.coreBody(p).translation();
+          if (last[p.id] && s.t >= OUT_T + 0.6) o.speedAfter = Math.max(o.speedAfter, dist(c, last[p.id]) / (s.t - lastT));
+          last[p.id] = { x: c.x, z: c.z };
+        }
+        lastT = s.t;
+      }
+      if (Number.isNaN(o.trunkB) && s.t + 1e-9 >= OUT_T + 1.2) {
+        o.trunkB = trunkDeg(P.B);
+        o.pushing = [...on].sort();
+      }
+    }
+    o.won = { A: P.A.spaceRep?.won, B: P.B.spaceRep?.won };
+    s.dispose();
+    return o;
+  }
+  it('the ball out at 6.3 s: both men record it and the blocker\'s rep (B never at the point); both ease off and stop (under 0.15 m/s from 0.6 s after), palms off and B upright under 30 deg by 1.2 s; nobody falls. Twin without the space\'s ballOut: the same result, but they play on, pressed and pushing', { timeout: 120000 }, async () => {
+    const on = await run(HELD, OUT_S);
+    expect(on.out.A?.t).toBeCloseTo(OUT_T, 6);
+    expect(on.out.B?.t).toBeCloseTo(OUT_T, 6);
+    expect([on.out.A?.won, on.out.B?.won]).toEqual(['blocker', 'blocker']);
+    expect(on.won).toEqual({ A: 'blocker', B: 'blocker' });
+    expect(on.speedAfter).toBeLessThan(0.15);
+    expect(on.pushing).toEqual([]);
+    expect(on.trunkB).toBeLessThan(30);
+    expect(on.falls).toEqual([]);
+    const off = await run(EDGE_SET, OUT_S);
+    expect(off.won).toEqual({ A: 'blocker', B: 'blocker' });
+    expect(off.pushing.length).toBeGreaterThan(0);
+    expect(off.trunkB).toBeGreaterThan(35);
+  });
+  it('no clock: no ball out and no result, they play on', { timeout: 120000 }, async () => {
+    const none = await run(HELD, undefined);
+    expect(none.out).toEqual({});
+    expect(none.won).toEqual({ A: undefined, B: undefined });
+    expect(none.pushing.length).toBeGreaterThan(0);
   });
 });

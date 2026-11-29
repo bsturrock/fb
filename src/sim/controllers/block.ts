@@ -76,6 +76,12 @@ export interface BlockRequest {
    * in his way; the offense man with a point keeps himself between the rusher and it. Absent: a man-lock on `target`.
    */
   point?: Vec3;
+  /**
+   * Plan 16 (p59), the throw clock (with a `point`): when the ball is out (s, the simulation's clock). From then the rep is
+   * over: his space state records it and the rep's result (`SpaceState.ballOutT`, `won`), and with the space's `ballOut`
+   * he stops (`BallOut`). Absent: no clock, the rep runs on.
+   */
+  ballOutT?: number;
 }
 
 /**
@@ -123,6 +129,20 @@ export interface BlockSpace {
   charge?: SpaceCharge;
   /** (p59) the blocker's kick slide, from the snap until he is engaged (`SpaceSet`); absent, the block's approach toward the rusher */
   set?: SpaceSet;
+  /** (p59) how both men stop once the ball is out (`BallOut`, the request's `ballOutT`); absent, they play on */
+  ballOut?: BallOut;
+}
+
+/**
+ * Plan 16 (p59, `BlockSpace.ballOut`): the rep over (pass-rush film: once the quarterback's ball is out both men ease off
+ * and come upright within about half a second; nobody is thrown off, nobody falls). From the request's `ballOutT` over
+ * `easeS` his effort (his drive, his push, the contest's) and his speed (a free rusher's run, a beaten blocker's chase
+ * with it) go to nothing and the rusher's press ends; from `offS` after it he stands where he is in his block's stance,
+ * his hands back at the ready, facing as he was.
+ */
+export interface BallOut {
+  easeS: number;
+  offS: number;
 }
 
 /**
@@ -248,6 +268,13 @@ export const CHARGE_V1: SpaceCharge = { mps: 5.5, cornerM: 0.6, aheadM: 0.6, fac
  */
 export const SET_V1: SpaceSet = { mps: 2.2, brakeMps2: 4, untilM: 4.8, widthAddM: 0.2, secondS: 0.25, aim: { y: 0.5, x: 0.2, depthM: 0.06, pole: { x: 0, y: -1, z: 0.1 }, lengthM: 0.68 } };
 
+/**
+ * Plan 16 (p59): the first ball out (`BallOut`): both men ease off over 0.5 s (from the ball out, their effort and speed to
+ * nothing, the rusher's press off: his hinge unwinds at its own pace, so he comes up as the arms come off him, not onto
+ * them) and from 0.6 s stand in their stance, their hands at the ready.
+ */
+export const BALL_OUT_V1: BallOut = { easeS: 0.5, offS: 0.6 };
+
 /** Plan 16 (p55): a block profile with space (`BlockSpace`), under an id that names it. */
 export const withSpace = (p: BlockProfile, S: BlockSpace): BlockProfile => ({ ...p, id: `${p.id}+${S.id}`, space: S });
 
@@ -279,13 +306,22 @@ export interface SpaceState extends SpaceFacts {
   pastT?: number;
   reachedT?: number;
   closestM: number;
+  /** (p59, the throw clock, `BlockRequest.ballOutT`) when the ball was out; absent: not yet, or no clock */
+  ballOutT?: number;
+  /** (p59) the rep's result once the ball is out: the rusher's if he had reached the point by then, the blocker's if not */
+  won?: 'blocker' | 'rusher';
 }
 
-/** Plan 16 (p55): one substep of the space state (`SpaceState`) from the last (`was`; undefined: none yet), the facts now, at `t`. */
-export function nextSpace(was: SpaceState | undefined, f: SpaceFacts, t: number, S: BlockSpace): SpaceState {
+/**
+ * Plan 16 (p55): one substep of the space state (`SpaceState`) from the last (`was`; undefined: none yet), the facts now, at
+ * `t`; (p59) with the throw clock's `ballOutT`, the ball out and the rep's result from then on.
+ */
+export function nextSpace(was: SpaceState | undefined, f: SpaceFacts, t: number, S: BlockSpace, ballOutT?: number): SpaceState {
   const pastT = was?.pastT ?? (f.aheadM >= 0 ? t : undefined);
   const reachedT = was?.reachedT ?? (f.toPointM <= S.reachM ? t : undefined);
-  return { ...f, side: was?.side ?? (f.offM >= 0 ? 1 : -1), closestM: Math.min(was?.closestM ?? Infinity, f.toPointM), ...(pastT !== undefined ? { pastT } : {}), ...(reachedT !== undefined ? { reachedT } : {}) };
+  const outT = was?.ballOutT ?? (ballOutT !== undefined && t + 1e-9 >= ballOutT ? t : undefined);
+  const won = was?.won ?? (outT !== undefined ? (reachedT !== undefined ? 'rusher' : 'blocker') : undefined);
+  return { ...f, side: was?.side ?? (f.offM >= 0 ? 1 : -1), closestM: Math.min(was?.closestM ?? Infinity, f.toPointM), ...(pastT !== undefined ? { pastT } : {}), ...(reachedT !== undefined ? { reachedT } : {}), ...(outT !== undefined ? { ballOutT: outT, won } : {}) };
 }
 
 /** Plan 16 (p55, `BlockSpace`, `HandHold`): the rusher in front of the blocker by space: not off his centre by half a man, not past. Without space, in front. */
@@ -3321,23 +3357,30 @@ export class BlockController implements Controller {
     const role = SP ? (sideOf === 'defense' ? 'rusher' : sideOf === 'offense' ? 'blocker' : undefined) : undefined;
     const sp = role && ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].space : undefined;
     const myBody = ctx.bodies[ctx.self];
-    const effort = clamp(R.effort, 0, 1);
+    // (p59, `ballOut`: the ball out, his effort eased off to nothing)
+    const BO = SP?.ballOut && R.ballOutT !== undefined && ctx.t + 1e-9 >= R.ballOutT ? SP.ballOut : undefined;
+    const outW = BO ? clamp((ctx.t - R.ballOutT!) / BO.easeS, 0, 1) : 0;
+    const effort = clamp(R.effort, 0, 1) * (1 - outW);
+    // (the free rusher's run and the beaten blocker's chase slowed with it)
+    const eased = (I: PlayerIntent): PlayerIntent => (BO && I.locomotion ? { ...I, locomotion: { ...I.locomotion, desiredVelocityWorld: scale(I.locomotion.desiredVelocityWorld, 1 - outW) } } : I);
     // his man gone or down: the block is over (no request; the arms rest, every push ends); (p55) a rusher's man down, he is
     // free: to the point
     if (!me || !him || him.controlMode !== 'supported' || him.representation !== 'proxy') {
       this.anchor = null;
-      return role === 'rusher' && me ? this.toPoint(SP!, R.point!, me, myBody, sp, ctx.t) : stand('block:over');
+      return role === 'rusher' && me ? eased(this.toPoint(SP!, R.point!, me, myBody, sp, ctx.t)) : stand('block:over');
     }
+    // (p59, `ballOut`: the rep over, he stands)
+    if (BO && ctx.t + 1e-9 >= R.ballOutT! + BO.offS) return this.spaceStill(me, myBody, 1, 'block:ballOut');
     const d = horiz(sub(him.position, me.position));
     const dist = len(d);
     const dir = norm(d, this.lastFacing);
     // (p55: the rusher past him, the blocker beaten holds where he is, facing as he was)
     // (p57, `space.beaten`: he turns and chases him, his near hand riding him)
-    if (role === 'blocker' && sp?.pastT !== undefined) return SP?.beaten ? this.ride(ctx, SP, sp, me, him) : this.spaceStill(me, myBody, effort);
+    if (role === 'blocker' && sp?.pastT !== undefined) return eased(SP?.beaten ? this.ride(ctx, SP, sp, me, him) : this.spaceStill(me, myBody, effort));
     const phase: BlockPhase = ctx.observed.block?.[ctx.self]?.target === R.target ? ctx.observed.block[ctx.self].phase : 'approach';
     // (p55: the rusher past him or free runs to the point and stops there)
     // (p55, `rip`: not while he rips, turning the corner with his hands off the blocker)
-    if (role === 'rusher' && ((phase === 'lost' && !SIDES.some((s) => ctx.observed.block?.[ctx.self]?.hands?.[s]?.doing === 'ripping')) || sp?.pastT !== undefined)) return this.toPoint(SP!, R.point!, me, myBody, sp, ctx.t);
+    if (role === 'rusher' && ((phase === 'lost' && !SIDES.some((s) => ctx.observed.block?.[ctx.self]?.hands?.[s]?.doing === 'ripping')) || sp?.pastT !== undefined)) return eased(this.toPoint(SP!, R.point!, me, myBody, sp, ctx.t));
     this.lastFacing = dir;
     const hisBody = ctx.bodies[R.target];
     const gap = dist - frontOf(myBody, me.rotation, dir) - frontOf(hisBody, him.rotation, scale(dir, -1));
@@ -3448,7 +3491,7 @@ export class BlockController implements Controller {
     const engagedS = phase === 'engaged' ? ctx.t - (ctx.observed.block?.[ctx.self]?.since ?? ctx.t) : 0;
     const second = (side: ArmSide): boolean => !!outside && side !== outside && engagedS + 1e-9 < SP!.set!.secondS;
     // (p59, `charge.press`: the charging rusher engaged pitched onto his man's arms)
-    const PR = role === 'rusher' && SP!.charge && phase === 'engaged' ? SP!.charge.press : undefined;
+    const PR = role === 'rusher' && SP!.charge && phase === 'engaged' && !BO ? SP!.charge.press : undefined;
     // (p46, the contest's `armsGive`: his palms' effort, given as he is stood up)
     const pushEffort = P.contest?.armsGive ? effort * (1 - sl) : effort;
     let along: number;
@@ -3485,7 +3528,9 @@ export class BlockController implements Controller {
     const SET = role === 'blocker' && phase === 'approach' ? SP!.set : undefined;
     const CH = role === 'rusher' && phase === 'approach' ? SP!.charge : undefined;
     const charge = CH ? chargeAt(CH, me.position, him.position, R.point!, rushSide(), dir, dist) : null;
-    const vel = SET ? add(scale(norm(horiz(sub(R.point!, me.position)), scale(dir, -1)), setBackMps(SET, me.position, R.point!)), across) : charge ? charge.v : add(scale(dir, along), across);
+    const vel0 = SET ? add(scale(norm(horiz(sub(R.point!, me.position)), scale(dir, -1)), setBackMps(SET, me.position, R.point!)), across) : charge ? charge.v : add(scale(dir, along), across);
+    // (p59, `ballOut`: easing off, slowing to a stop)
+    const vel = BO ? scale(vel0, 1 - outW) : vel0;
     // the hands: up while closing, punched on from the punch gap (or engaged), pulled back to re-arm when one came off
     const punch = phase === 'engaged' || gap <= P.punchGapM;
     // (p50, `handFight`: what each hand is doing, for his engaged state; a swipe or a knocked hand takes its arm)
@@ -3654,10 +3699,10 @@ export class BlockController implements Controller {
     const leanV = HB ? add(scale(fd, rad(S.leanDeg)), scale(leftOf, -rad(HB.rollDeg))) : null;
     const runV = ripRun ? ripRunVelocity(HF!.rip!.run, SP!, me.position, him.position, R.point!, sp!.side) : null;
     return {
-      locomotion: { desiredVelocityWorld: runV ?? vel, desiredFacingWorld: facing, effort: runV || charge ? 1 : effort, yawEffort: 1, stance },
+      locomotion: { desiredVelocityWorld: (runV && BO ? scale(runV, 1 - outW) : runV) ?? vel, desiredFacingWorld: facing, effort: runV || charge ? 1 : effort, yawEffort: 1, stance },
       arms,
       posture: { leanDirWorld: leanV ? norm(leanV, fd) : fd, leanRad: leanV ? len(leanV) : rad(S.leanDeg), hinge: { rad: rad(HB ? hinged + HB.dipDeg : hinged), dropM: S.dropM }, ...(gaze ? { gaze } : {}) },
-      block: { request: { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } } : PR ? { hinge: { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } } : {}), ...(SET ? { set: true as const } : {}) },
+      block: { request: BO ? { ...R, effort } : { ...R }, profile: P, ...(pu ? { punch: pu } : {}), ...(handIntents ? { hands: handIntents } : {}), ...(fire ? { hinge: { ...P.hinge, ...fire.pace } } : K?.strike.hipNm && pu && pu.phase !== 'load' ? { hinge: { ...P.hinge, hipNm: K.strike.hipNm, ...(PR ? { maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } : {}) } } : PR ? { hinge: { ...P.hinge, maxDeg: Math.max(P.hinge.maxDeg, PR.hingeDeg) } } : {}), ...(SET ? { set: true as const } : {}) },
       debug: { phase: `block:${phase}`, gap, along, hands, ...(K ? { punch: pu?.phase ?? null, reachM } : {}), ...(fire ? { fire: true } : {}), ...(P.lanes ? { lane: lane ?? null } : {}), ...(U ? { under: uw } : {}) },
     };
   }
@@ -3709,14 +3754,14 @@ export class BlockController implements Controller {
    * Plan 16 (p55, `BlockSpace`): the blocker beaten (the rusher past him) holds where he is, facing as he was, in his
    * block's stance, his hands at the ready point. What a beaten blocker does about it is not built (plan 16 item 7, step d).
    */
-  private spaceStill(me: ControllerContext['observed']['bodies'][string], myBody: BodyProfile, effort: number): PlayerIntent {
+  private spaceStill(me: ControllerContext['observed']['bodies'][string], myBody: BodyProfile, effort: number, phase = 'block:beaten'): PlayerIntent {
     const P = this.profile;
     return {
       locomotion: { desiredVelocityWorld: v3(), desiredFacingWorld: this.lastFacing, effort, yawEffort: 1, stance: this.stanceRequest(P.stance) },
       arms: this.readyArms(me, myBody),
       posture: { leanDirWorld: this.lastFacing, leanRad: rad(P.stance.leanDeg), hinge: { rad: rad(P.stance.hingeDeg), dropM: P.stance.dropM } },
       block: { request: { ...this.spec.request }, profile: P },
-      debug: { phase: 'block:beaten' },
+      debug: { phase },
     };
   }
 
