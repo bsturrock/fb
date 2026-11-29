@@ -2,7 +2,33 @@
 
 Plan: `docs/open/16_Blocking.md` (what is left). Branches `prereq-ladder` and `model-integration`, both pushed.
 
-## Now (2026-11-29, after p60)
+## Now (2026-11-29, after p61)
+
+- **p61 (`3ad4187`..`454a443`, five commits): the rip arm's way down, and the bull rush with the rep's second
+  result.** Not yet seen by the user. Checks MAIN `.scratch/p61/{a1,a2,b1,b2,b3}`, all PASS (778 tests; `b3` is
+  the baseline; G, L1, L2, RH byte-identical; only `-F15`'s traces and the new `-F18` change). Nobody falls.
+  - *The rip arm's way down* (`HandRip.down`, `DOWN_V1`, `HANDS_V14`; tests `tests/block-down.test.ts`), on
+    `-F15`: from the end of the drive the palm is swept forward over his shoulder and down in front over
+    0.4 s, never folded under 0.38 m. Fixes `RIP_END_REST_ELBOW_FLIP`: shoulder peak 90 to 17 rad/s, BL's
+    supported snaps 2 to 0. The pinned test is now its regression test.
+  - *The rep's second result* (`BlockSpace.driven`, `DRIVEN_V1`, summary `rep.drivenT`): the blocker driven back
+    to within reach of the point ends the rep for the rusher, as the ball out ends it for the blocker.
+  - *The bull* (`BlockSpace.bull`, `BULL_V1`, `BlockRequest.bull`, `ContestState.bulled`; `BULL_SPACE`; tests
+    `tests/block-bull.test.ts`), scene `BL-F18-bullRush`: the rusher 2.5 m head-on charges at 3.5 m/s, both
+    palms inside, hips 9-14 cm under the blocker's, contact 0.72 s after the snap (film 0.2-0.5); the blocker
+    walked back 3.98 m in 2.93 s at 1.36 m/s (film 2-4 m in 1.7-2.1 s at 1.3-2), never anchored; the rep ends
+    at 6.95 s, the rusher's. Without the bull request (twin) the rusher goes wide and falls.
+  - *Wrong in `-F18`, worst first:* (1) the blocker leans 18-20 deg INTO the rusher, helmets facemask to
+    facemask: a hug, where film has him stood up, trunk back 10-35 deg, at the end of the rusher's arms. Fix
+    parked (MAIN `.scratch/p61/parked/bull-stood/`, patch + NOTE): leaning him back takes his chest off the
+    rusher's folded arms, the push ends and he anchors; needs the hands kept on through the bull, or the bull
+    read from the drive rather than the push. (2) Slow to the point (2.93 s; film about 2). (3) The blocker
+    steps 5.8 times a second (film 2.5-3). (4) After the rep both coast 0.5 s at 1.2-1.5 m/s before standing
+    (the ball-out ease reached at speed). (5) The late shed (film 2 of 7 bulls) is not built.
+  - Lab: `?fixture=BL-F18-bullRush&cam=front&speed=0.25&t=3.8` (charge, contact 4.02), `&t=5.4` (drive),
+    `&t=6.9` (at the point); `?fixture=BL-F15-rip&cam=front&speed=0.25&t=4.6` (the arm down, 4.67-5.07).
+  - *Second lab-against-film pass (after p60; MAIN `.scratch/research/film/compare/p60.md`):* of the first
+    pass's 13 gaps 5 closed, 3 improved, none worse. Worst now, in the plan doc's "Order from here".
 
 - **p60 (`b105ab0`..`d26f96c`, eight commits): the kick slide's steps, the rip and club scenes from a wide
   charge, and the dip before the rip arm.** From the gap list (3, 4) and p59's worst. Not yet seen by the user.

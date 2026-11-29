@@ -318,9 +318,25 @@ Nobody falls unless genuinely overpowered. Not yet: shed moves, getting round, p
    **p59** rebuilt `-F14` against (1), (2), (5), (6), (7) and added the throw clock for (8) (the handoff).
    **p60** did (3) and (4) on `-F15`/`-F17` (wide charge, pace through the move, the dip) and gave `-F14`'s
    kick slide its steps; `-F14`'s long, low hold is parked (the handoff).
-   **Order from here:** p61 = the elbow flip as the rip ends (the one visible snap left), then the bull as a
-   scene with its second result (the blocker driven to the point); then `-F16` from wide with its anchor (7),
-   `-F14`'s trailing legs, a longer ride, the swim. The comparison is rerun after each round.
+   **p61** fixed the elbow flip as the rip ends and built the bull (`-F18`) with the rep's second result (the
+   blocker driven to the point); the handoff has what is wrong in it.
+   **Second pass (after p60):** closed: the approach, the base, the kick back, the dip, the time past after the
+   club. Worst now: (a) `-F14`'s hold is frozen 5.5-7.9 s: no counter, the rusher's legs neither trail nor
+   churn; (b) `-F16` not rebuilt: head-on start, the blocker walked 3.15 m back (film under 0.6), torsos merged
+   4.6-5.35 s; (c) the snap stance: the blocker in a 43 deg run-block crouch, the rusher his mirror (a pass set
+   is upright); (d) first contact and the club still read as a clinch (helmets touching, bent arms); (e) the
+   rusher stays pitched 41-51 deg for 0.6 s after he is clear; (f) the beaten blocker trails 1.85-2.3 m, a
+   hand on 0.15-0.23 s (film 0.5-1.5 m, 0.3-2 s); (g) reps end with both men slack, no release or peel-off;
+   (h) no quarterback or pocket.
+   **The club must move the man** (user, 2026-11-29, from the lab: the blocker is not knocked; "should sort of
+   knock them to the side / off balance, even if it's just slightly"). As built the struck arm is carried
+   0.45 m and the shoulder turned 30 deg for 0.3 s, the body shoved 600 N for 0.12 s; his hips and feet do not
+   react. Wanted: his hips and trunk shifted to the side by a visible amount, one recovery step with the near
+   foot, a larger and longer turn; the body's shift at the club measured before and after.
+   **Order from here:** p62 = the club's knock on the blocker's body (small; `-F15` and `-F17` both gain);
+   then `-F16` from wide with its anchor (b); life in `-F14`'s hold (a); the pass-set stance (c); the bulled
+   blocker stood up (parked patch) and the late shed; a longer ride (f); the swim; a first counter. The
+   comparison is rerun every second round (cost). Builders: effort high; extra-high only for a stuck cause.
 
 Later (user, 2026-11-22): blocking from angles, not always straight on (every scene now has the two men square to
 each other on one line). And, from an earlier version of the sim: a blocker engaged on one man reaches a hand out
