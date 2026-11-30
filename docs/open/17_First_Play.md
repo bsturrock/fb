@@ -55,7 +55,9 @@ complete and tackled, incomplete, sack.
 ## Steps (one builder, one step per round, each a lab link)
 
 0. **Map**: done (above).
-0b. **The skeleton and the two unknowns** (first builder round): the `PL` family registered; `PL-F1`, five men
+0b. **The skeleton and the two unknowns**: done, p62 (`docs/handoff/plan17.md`). Found: five men cost about
+   twice a two-man rep and fit a frame, barely; the existing wrap drops a standing man only sometimes (step 6
+   needs its own finish); the back-pedal and the throw gesture read poorly (polish list). It was: the `PL` family registered; `PL-F1`, five men
    moving through the whole play with no ball (the rep with a fixed point, the quarterback's scripted drop and
    set, the receiver's run to a spot and turn, the defender trailing), a wide camera, tick time measured; and a
    probe scene: does the existing wrap take a standing man to the ground. Shows how the drop, the route and
