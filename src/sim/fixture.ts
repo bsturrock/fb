@@ -135,8 +135,11 @@ export interface FixtureDef {
   /** Practice area half extents; leaving it stops the trial as practiceOutOfBounds (not a wall). */
   area: { halfX: number; halfZ: number };
   focus?: Record<PlayerId, PlayerId>;
-  /** Cosmetic-only options; the simulation never reads these. */
-  cosmetic?: { palette?: string };
+  /**
+   * Cosmetic-only options; the simulation never reads these. `teams` (plan 17, the PL family): each player's side, which the
+   * lab colours him by in place of his role (offense as the runner's colours, defense as the defender's).
+   */
+  cosmetic?: { palette?: string; teams?: Record<PlayerId, 'offense' | 'defense'> };
 }
 
 /**

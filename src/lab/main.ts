@@ -1,6 +1,6 @@
 // TackleLab: browser review harness. Runs the same headless Simulation as the tests, ahead of what it shows (plan 13a
 // look-ahead playback: src/lab/playback.ts), and draws solved state from per-tick snapshots (src/lab/snapshot.ts). Controls: fixture select, run/pause, single-step, reset, speed, camera presets, overlays,
-// palette (cosmetic), JSON export. URL: ?fixture=<id>&speed=0.25&cam=side&t=1.2 (run to t, then pause).
+// palette (cosmetic), JSON export. URL: ?fixture=<id>&speed=0.25&cam=side&t=1.2 (run to t, then pause); cam side, front, oblique, overhead, wide (plan 17: a play); follow=<player id> centres the camera on him.
 // Plan 13c: the select shows the review set (src/lab/review-set.ts) by default; "All fixtures" shows every registered
 // fixture, the filter narrows either list, and a ?fixture= outside the review set opens the full list.
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import type { PhysicalPose } from '../sim/pose';
 import { initPhysics } from '../sim/physics';
 import { lerp, qInvRot, qRot, qSlerp, toLocal, toWorld, v3, type Pose, type Vec3 } from '../sim/vec';
 import type { ArmSide } from '../sim/contracts';
-import { ArmOverlay, BalanceOverlay, ContactMarkers, PALETTES, PlayerView, RuleOverlay, disposeOwned, type ArmOverlaySide, type OverlayFlags } from './views';
+import { ArmOverlay, BalanceOverlay, ContactMarkers, PALETTES, PlayerView, RuleOverlay, disposeOwned, paletteSlot, type ArmOverlaySide, type OverlayFlags } from './views';
 import { ModelAsset } from './player-model';
 import { MODEL_CALIBRATION_ID } from '../sim/model/profiles';
 import { followCenter } from './follow';
@@ -364,9 +364,9 @@ function buildViews(): void {
   const R = sim.def.ragdoll;
   const f0 = playback.frames[0];
   for (const [i, pl] of sim.players.entries()) {
-    const role = pl.setup.role;
+    const role = paletteSlot(sim.def, pl);
     const model = modelAsset && pl.body.measured?.calibrationId === MODEL_CALIBRATION_ID ? modelAsset.instantiate(`${palette}:${role}`, (PALETTES[palette] ?? PALETTES.default)[role]) : null;
-    const v = new PlayerView(pl, palette, f0.players[i].colliderSet, !sim.rules, R, model);
+    const v = new PlayerView(pl, palette, f0.players[i].colliderSet, !sim.rules, R, model, role);
     views.push(v);
     scene.add(v.root);
     if (sim.arms?.hasArms(pl.id)) {
@@ -437,10 +437,15 @@ function shownPlayers(): { cur: LabFrame['players'][number]; prev: LabFrame['pla
   });
 }
 
-/** Camera target: the players' COM interpolated like the drawn poses. */
+/** Plan 17: the one player the camera follows (`?follow=<id>`; absent or not in the fixture: all of them). */
+const followId = params.get('follow');
+
+/** Camera target: the players' COM interpolated like the drawn poses (only the followed player's, when he is in the fixture). */
 function actionCenter(): THREE.Vector3 {
+  const all = shownPlayers();
+  const one = all.filter(({ cur }) => cur.id === followId);
   const c = followCenter(
-    shownPlayers().map(({ cur, prev }) => ({ prev: prev.com, cur: cur.com })),
+    (one.length ? one : all).map(({ cur, prev }) => ({ prev: prev.com, cur: cur.com })),
     playback.view().alpha,
   );
   return new THREE.Vector3(c.x, c.y, c.z);
@@ -454,6 +459,8 @@ function setCamera(preset: string, snap = false): void {
     front: new THREE.Vector3(6, 0.8, 0),
     oblique: new THREE.Vector3(4, 3, 5),
     overhead: new THREE.Vector3(0, 9, 0.01),
+    // plan 17: a play's men spread over 20 m along z, seen from high on the -x sideline (downfield to the right)
+    wide: new THREE.Vector3(-15, 10, 0),
   };
   const o = (off[preset] ?? off.oblique).clone().multiplyScalar(camZoom);
   camera.position.copy(c).add(o);

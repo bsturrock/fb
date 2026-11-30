@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { PlayerRuntime } from '../sim/simulation';
+import type { FixtureDef } from '../sim/fixture';
 import type { ColliderDesc, PlayerFrame } from './snapshot';
 import { footFrame, type PhysicalPose } from '../sim/pose';
 import { RAGDOLL_G4, shoulderLocal, type RagdollProfile } from '../sim/profiles';
@@ -22,6 +23,15 @@ export const PALETTES: Record<string, Record<'runner' | 'defender', { jersey: nu
     defender: { jersey: 0xe0a020, pants: 0x303030, helmet: 0x8a6010, skin: 0x8d6248 },
   },
 };
+
+/**
+ * Plan 17: the palette colours a player wears: his side's when the fixture gives sides (`cosmetic.teams`: offense the
+ * runner's colours, defense the defender's), else his role's.
+ */
+export function paletteSlot(def: FixtureDef, pl: PlayerRuntime): 'runner' | 'defender' {
+  const team = def.cosmetic?.teams?.[pl.id];
+  return team === 'offense' ? 'runner' : team === 'defense' ? 'defender' : pl.setup.role;
+}
 
 const tv = (v: Vec3): THREE.Vector3 => new THREE.Vector3(v.x, v.y, v.z);
 const UPY = new THREE.Vector3(0, 1, 0);
@@ -175,9 +185,10 @@ export class PlayerView {
     ragdoll: RagdollProfile = RAGDOLL_G4,
     /** Supplied-model clone driven from the pose (measured bodies only); owned and disposed by this view. */
     readonly model: PlayerModel | null = null,
+    /** Plan 17: the palette's colours he wears (`paletteSlot`; default his role's). */
+    readonly slot: 'runner' | 'defender' = pl.setup.role,
   ) {
-    const role = pl.setup.role;
-    const pal = (PALETTES[palette] ?? PALETTES.default)[role];
+    const pal = (PALETTES[palette] ?? PALETTES.default)[slot];
     this.mats = { jersey: std(pal.jersey), pants: std(pal.pants), helmet: std(pal.helmet), skin: std(pal.skin) };
     this.root.add(this.prim);
     this.prim.add(this.core);
@@ -256,7 +267,7 @@ export class PlayerView {
         this.prim.add(hand);
       }
     }
-    this.ball = role === 'runner' && ownBall ? createFootball() : null;
+    this.ball = pl.setup.role === 'runner' && ownBall ? createFootball() : null;
     if (this.ball) this.root.add(this.ball);
     this.syncColliders(colliders);
     // overlays
@@ -290,8 +301,8 @@ export class PlayerView {
   }
 
   setPalette(name: string): void {
-    const pal = (PALETTES[name] ?? PALETTES.default)[this.pl.setup.role];
-    this.model?.setPalette(`${name}:${this.pl.setup.role}`, pal);
+    const pal = (PALETTES[name] ?? PALETTES.default)[this.slot];
+    this.model?.setPalette(`${name}:${this.slot}`, pal);
     this.mats.jersey.color.setHex(pal.jersey);
     this.mats.pants.color.setHex(pal.pants);
     this.mats.helmet.color.setHex(pal.helmet);
