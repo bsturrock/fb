@@ -8,7 +8,7 @@ import type { PlayerId } from '../contracts';
 import { shoulderLocal, sideSignX } from '../profiles';
 import { add, norm, v3, type Vec3 } from '../vec';
 import { BL_SCENES, blockScene, EDGE_KICK, type BlockSceneOpts } from './blocking';
-import { l3f6 } from './transitions';
+import { l3f19, l3f6 } from './transitions';
 
 /** A fixture's players and focus with their ids renamed (`map`: old to new), the block requests' targets with them. */
 export function renamed(d: FixtureDef, map: Record<PlayerId, PlayerId>): FixtureDef {
@@ -134,5 +134,39 @@ export function plF1(): FixtureDef {
   };
 }
 
+/** PL-F2's tackler: his speed (m/s, from the start, the approach and the finish's drive) and start (m from the standing man). */
+export const PL_F2 = { mps: 4.5, fromM: 4 };
+
+/**
+ * PL-F2-sackProbe (plan 17 step 0b): does the existing wrap take a standing man to the ground? L3-F19-front's pair (the
+ * runner R, the tackler D on `wrapAttempt` with the registered wrap, WRAP_V13) with the runner standing still, as a
+ * quarterback who has set, facing `face` of the tackler: `behind` (facing away, the blind side), `side` (his left to him)
+ * or `front`; the tackler 4 m off at 4.5 m/s, a committed line through him and the finish driving on along it at the
+ * same speed. R keeps the runner's role (the carry pose, the brace, the referee's runner: a fall under the tackle ends
+ * the trial as `groundDown`). Registered: `side` (the wrap takes him down) and `behind` (it holds him standing to the
+ * end). p62 also ran `front` at this speed: the tackler comes off him at contact and runs on out of bounds.
+ */
+export function plF2(face: 'behind' | 'side' | 'front'): FixtureDef {
+  const src = l3f19().find((d) => d.id === 'L3-F19-front')!;
+  const dir = v3(-1, 0, 0);
+  const v = v3(-PL_F2.mps, 0, 0);
+  const id = `PL-F2-sackProbe-${face}`;
+  const [yawDeg, facing] = face === 'behind' ? [-90, dir] : face === 'side' ? [0, v3(0, 0, 1)] : [90, v3(1, 0, 0)];
+  return {
+    ...src,
+    id,
+    milestone: 'PL',
+    title: `Sack probe, ${face}: a standing man (a set quarterback, ${face === 'behind' ? 'facing away from' : face === 'side' ? 'side-on to' : 'facing'} the tackler) and a tackler on the wrap from ${PL_F2.fromM} m at ${PL_F2.mps} m/s, driving on through him; 5 s`,
+    notes: "Plan 17 step 0b: L3-F19-front's pair, the runner standing still; does the registered wrap (its finish along the tackler's line) take a standing man to the ground.",
+    durationS: 5,
+    players: src.players.map((p): PlayerSetup => {
+      if (p.id === 'R') return { ...p, initial: { x: 0, z: 0, yawDeg }, controller: { kind: 'script', segments: [{ fromS: 0, velocity: v3(), facing, effort: 1 }] } };
+      if (p.controller.kind !== 'wrapAttempt') throw new Error(`${id}: ${p.id} is not the tackler`);
+      const c = p.controller;
+      return { ...p, initial: { ...p.initial, x: PL_F2.fromM, z: 0, yawDeg: -90, velocity: v, leanDirWorld: dir }, controller: { ...c, approachSpeedMps: PL_F2.mps, driveInMps: PL_F2.mps, approachVelocityWorld: v, finish: { ...c.finish!, dirWorld: dir, speedMps: PL_F2.mps } } };
+    }),
+  };
+}
+
 /** The PL family (registered at the end of the registry). */
-export const playFixtures = (): FixtureDef[] => [plF1()];
+export const playFixtures = (): FixtureDef[] => [plF1(), plF2('side'), plF2('behind')];

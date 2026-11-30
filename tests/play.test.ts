@@ -1,11 +1,15 @@
 // Plan 17 (step 0b), the PL family: PL-F1-skeleton (five men through the shape of a pass play, no ball: the tackle and
 // the edge rusher on BL-F14's rep, the quarterback's back-pedal drop, the receiver's route, the defender's trail). Its
 // fault twin: a quarterback dropping 1.6 m too deep, a receiver converted (labelled) and a rep clock off the release.
+// PL-F2-sackProbe (does the registered wrap take a standing man to the ground), as observed: its twins the tackler with
+// no arms from the side, and the approach from behind at 4 m/s, which takes him down.
 import { describe, expect, it } from 'vitest';
-import { PL_F1, SNAP_S } from '../src/sim/fixtures/play';
+import { registered } from '../src/sim/fixtures';
+import { PL_F1, PL_F2, plF2, SNAP_S } from '../src/sim/fixtures/play';
 import type { FixtureDef } from '../src/sim/fixture';
 import type { ScriptSpec } from '../src/sim/controllers/base';
 import type { BlockSpec } from '../src/sim/controllers/block';
+import { v3 } from '../src/sim/vec';
 import { create, FIX, pace } from './runs';
 
 interface Run {
@@ -90,5 +94,26 @@ describe('plan 17 step 0b: the PL family', () => {
     expect(f.some((x) => x.startsWith('QB ends'))).toBe(true);
     expect(f.some((x) => x.startsWith('WR down at 6.0'))).toBe(true);
     expect(f.filter((x) => / ball out at /.test(x)).length).toBe(2);
+  });
+
+  it(`PL-F2-sackProbe at ${PL_F2.mps} m/s, as observed (p62): from the side the wrap takes the standing man down within 1.5 s of contact (the referee's groundDown); from behind it holds him standing to the end; (twins) without arms nobody goes down from the side, at 4 m/s from behind he goes down`, { timeout: 240000 }, async () => {
+    const side = await run(reg('PL-F2-sackProbe-side'));
+    expect(side.result).toBe('groundDown');
+    expect(side.down.R - side.contactT).toBeLessThan(1.5);
+    const behind = await run(reg('PL-F2-sackProbe-behind'));
+    expect([behind.result, behind.down]).toEqual(['duration', {}]);
+    // twins: the side tackle with no arms (nothing takes him down); the approach from behind at 4 m/s (the check sees a takedown)
+    const s0 = plF2('side');
+    const noArms = await run(registered({ ...s0, players: s0.players.map((p) => (p.controller.kind === 'wrapAttempt' ? { ...p, controller: { ...p.controller, armsOffAfterS: 0 } } : p)) }));
+    expect(noArms.result).not.toBe('groundDown');
+    expect(noArms.down.R).toBeUndefined();
+    const b0 = plF2('behind');
+    const slow = await run(
+      registered({
+        ...b0,
+        players: b0.players.map((p) => (p.controller.kind === 'wrapAttempt' ? { ...p, initial: { ...p.initial, velocity: v3(-4, 0, 0) }, controller: { ...p.controller, approachSpeedMps: 4, driveInMps: 4, approachVelocityWorld: v3(-4, 0, 0), finish: { ...p.controller.finish!, speedMps: 4 } } } : p)),
+      }),
+    );
+    expect([slow.result, slow.down.R !== undefined]).not.toEqual(['duration', false]);
   });
 });
